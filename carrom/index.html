@@ -14,13 +14,14 @@ body{--bg:#4a2616;--deep:#2b140a;--card:#6b3a22;--ink:#2b140a}
 #sc{display:flex;gap:8px;width:var(--w,400px)}#sc div{flex:1;background:var(--card);border-radius:8px;padding:5px 12px;border:3px solid transparent;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}#sc .on{border-color:var(--accent)}#sc b{font-size:24px}#sc i{display:inline-block;width:15px;height:15px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:2px solid #fff6}
 #ctl{width:var(--w,400px);display:flex;flex-direction:column;gap:4px}#msg{font-weight:700;text-align:center;min-height:1.5em}
 #pos{width:100%;height:40px;accent-color:var(--accent);touch-action:none}
+#sc small{display:block;font-size:13px;line-height:1;color:var(--dim)}#sc span{line-height:1.1;white-space:nowrap}@media(max-width:360px){#sc div{padding:5px 8px}#sc b{font-size:20px}#sc i{width:12px;height:12px;margin-right:5px}}#buy{display:flex;gap:8px;height:40px}#buy button{flex:1;border-radius:8px;font-weight:800;background:var(--card)}#buy .yes{background:var(--accent);color:var(--ink)}#buy[hidden],#pos[hidden]{display:none}
 @media(orientation:landscape) and (max-height:620px){.stage{flex-direction:row;flex-wrap:wrap}#side{width:250px}#sc,#ctl{width:250px}#sc{flex-direction:column}}
 #side{display:contents}@media(orientation:landscape) and (max-height:620px){#side{display:flex;flex-direction:column;gap:14px}}
 </style>
 </head>
 <body class="game">
 <header class="bar"><a href="../index.html">All games</a><h1>Carrom</h1><button id="snd">Sound</button><button id="menu">New game</button></header>
-<main class="stage"><canvas id="c"></canvas><div id="side"><div id="sc"><div id="s0"></div><div id="s1"></div></div><div id="ctl"><div id="msg" aria-live="polite"></div><input id="pos" type="range" min="0" max="1000" value="500" aria-label="Striker position"></div></div></main>
+<main class="stage"><canvas id="c"></canvas><div id="side"><div id="sc"><div id="s0"></div><div id="s1"></div></div><div id="ctl"><div id="msg" aria-live="polite"></div><input id="pos" type="range" min="0" max="1000" value="500" aria-label="Striker position"><div id="buy" hidden><button class="yes">Buy</button><button>Skip</button></div></div></div></main>
 <script src="../shared/ui.js"></script>
 <script>
 (()=>{'use strict';
@@ -32,7 +33,7 @@ const glide=v=>(v-FR/DRAG*Math.log(1+DRAG*v/FR))/DRAG,speed=d=>{let a=0,b=9000;f
 const POCK=[[PC,PC],[B-PC,PC],[PC,B-PC],[B-PC,B-PC]],HEX={w:'#f0dcae',b:'#2d2622',q:'#d3203a',s:'#f7f7f2'};
 const cfg=TP.load('carrom.cfg',{mode:'cpu',level:'medium',rule:'classic'});
 let g=null,view={s:400},drag=null,acc=0,last=0,gen=0;
-const cpu=()=>cfg.mode==='cpu',classic=()=>cfg.rule==='classic',nm=i=>cpu()?['You','Computer'][i]:['Player 1','Player 2'][i],mine=i=>i?'b':'w',lineY=t=>t?B-LINE:LINE;
+const cpu=()=>cfg.mode==='cpu',classic=()=>cfg.rule==='classic',biz=()=>cfg.rule==='biz',nm=i=>cpu()?['You','Computer'][i]:['Player 1','Player 2'][i],mine=i=>i?'b':'w',lineY=t=>t?B-LINE:LINE;
 function rack(){const c=B/2,o=[{t:'q',x:c,y:c}],d=CR*2+.4;for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;o.push({t:i%2?'b':'w',x:c+Math.cos(a)*d,y:c+Math.sin(a)*d});}
  for(let i=0;i<12;i++){const a=i*Math.PI/6+Math.PI/6,r=i%2?d*Math.sqrt(3):d*2;o.push({t:i%2?'b':'w',x:c+Math.cos(a)*r,y:c+Math.sin(a)*r});}return o.map(k=>({...k,vx:0,vy:0,r:CR,m:1}));}
 /* one physics slice, shared by play and by the computer's look-ahead */
@@ -44,8 +45,24 @@ function slice(ds,ev){const n=ds.length;let mv=false;for(let i=0;i<n;i++){const 
   a.k=b.k=2;const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=(rr-d)/(a.m+b.m);a.x-=nx*ov*b.m;a.y-=ny*ov*b.m;b.x+=nx*ov*a.m;b.y+=ny*ov*a.m;const rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv<=0)continue;const J=1.92*rv/(1/a.m+1/b.m);a.vx-=J/a.m*nx;a.vy-=J/a.m*ny;b.vx+=J/b.m*nx;b.vy+=J/b.m*ny;mv=true;ev&&ev('hit',rv);}}
  return mv;}
 const striker=(X,Y)=>({t:'s',x:X,y:Y,vx:0,vy:0,r:SR,m:3.2}),live=()=>g.d.filter(a=>!a.in),blocked=(X,Y,r=SR)=>live().some(a=>a.t!=='s'&&Math.hypot(a.x-X,a.y-Y)<a.r+r);
+/* ---- business: parts of the board are for sale; stop on the other side's part and you pay rent ---- */
+const OWN=['#2f74d0','#1c9a55'],KIND={line:{name:'line',price:60,rent:30,w:20},arrow:{name:'arrow',price:40,rent:25,w:12},centre:{name:'centre circle',price:100,rent:50,w:85}};
+const turn90=(p,n)=>{let[X,Y]=p;for(;n>0;n--)[X,Y]=[B-Y,X];return[X,Y];};
+const lands=()=>{const o=[];for(let i=0;i<4;i++){o.push({k:'line',a:turn90([X0,LINE],i),b:turn90([X1,LINE],i),tag:turn90([X0+30,LINE],i)},{k:'arrow',a:turn90([72,72],i),b:turn90([222,222],i),tag:turn90([190,190],i)});}o.push({k:'centre',a:[B/2,B/2],b:[B/2,B/2],tag:[B/2,B/2+108]});return o.map(l=>({...l,...KIND[l.k],own:null}));};
+/* the part a striker is standing on: the one it covers best, with a little grace at the edge */
+function landAt(s){let best=null,d0=12;for(const l of g.land){const dx=l.b[0]-l.a[0],dy=l.b[1]-l.a[1],q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((s.x-l.a[0])*dx+(s.y-l.a[1])*dy)/q)):0,d=Math.hypot(s.x-l.a[0]-dx*t,s.y-l.a[1]-dy*t)-l.w;if(d<d0){d0=d;best=l;}}return best;}
+const owned=i=>g.land.filter(l=>l.own===i).reduce((q,l)=>q+l.price,0),worth=i=>g.pts[i]+owned(i),landValue=(s,me)=>{const l=!s.in&&landAt(s);return!l?0:l.own===1-me?-l.rent:l.own===null&&g.pts[me]>=l.price?l.rent*.6:0;};
+function business(P,foul,v){const me=g.turn,op=1-me,who=nm(me),you=who==='You';let again=false;const m=[];
+ if(foul){for(const t of P)if(t!=='s')back(t);g.pts[me]=Math.max(0,g.pts[me]-10);m.push('Striker in the pocket. Pay \u20b910');}
+ else{if(v){g.pts[me]+=v;again=true;m.push(`\u20b9${v} earned! Go again`);}
+  const l=landAt(g.s);if(l&&l.own===op){const pay=Math.min(l.rent,g.pts[me]),broke=l.rent>g.pts[me];g.pts[me]-=pay;g.pts[op]+=pay;TP.tone(420,210,.25,.16,'triangle');m.push(`${who} stopped on ${nm(op)==='You'?'your':nm(op)+"'s"} ${l.name}: \u20b9${pay} rent`);if(broke){g.broke=who;return over(op);}}
+  else if(l&&l.own===null&&g.pts[me]>=l.price&&g.d.length){g.ph='buy';g.deal={l,again,m:m.join('. ')};hud();const auto=cpu()&&me===1;msg(`${m.length&&v?`\u20b9${v} earned! `:''}${auto?'Computer is on':'You are on'} ${/^a/.test(l.name)?'an':l.k==='centre'?'the':'a'} ${l.name}. ${auto?'Buying?':`It earns \u20b9${l.rent} rent`}`);
+   if(auto){const id=gen;setTimeout(()=>{if(id===gen)settleDeal(g.pts[1]-l.price>=20);},900);}else{$('pos').hidden=true;$('buy').hidden=false;$('buy').firstChild.textContent=`Buy for \u20b9${l.price}`;}return;}}
+ if(!g.d.length)return richest();next(again,m.join('. '));}
+function settleDeal(yes){if(!g||g.ph!=='buy')return;const{l,again,m}=g.deal,who=nm(g.turn);g.deal=null;closeDeal();if(yes){l.own=g.turn;g.pts[g.turn]-=l.price;TP.tone(520,780,.12,.16,'triangle');TP.tone(780,1040,.16,.16,'triangle',.1);}next(again,yes?`${who} bought the ${l.name}`+(again?'. Go again':''):m);}
+const closeDeal=()=>{$('pos').hidden=false;$('buy').hidden=true;},richest=()=>over(worth(0)===worth(1)?-1:worth(0)>worth(1)?0:1);
 const count=t=>live().filter(a=>a.t===t).length;
-function start(){TP.save('carrom.cfg',cfg);gen++;g={d:rack(),turn:0,ph:'aim',s:null,queen:null,pend:null,pts:[0,0],pot:[],n:0};place();hud();msg(nm(0)+(cpu()?' break. Pull back on the board and let go':', break. Pull back on the board and let go'));}
+function start(){TP.save('carrom.cfg',cfg);gen++;g={d:rack(),turn:0,ph:'aim',s:null,queen:null,pend:null,pts:biz()?[100,100]:[0,0],pot:[],n:0,land:biz()?lands():null,deal:null};closeDeal();place();hud();msg(nm(0)+(cpu()?' break. Pull back on the board and let go':', break. Pull back on the board and let go'));}
 const msg=t=>$('msg').textContent=t;
 function place(){g.ph='aim';g.pot=[];g.s=striker(B/2,lineY(g.turn));$('pos').value=500;setPos();$('pos').disabled=cpu()&&g.turn===1;if(cpu()&&g.turn===1)think();}
 function setPos(){const f=$('pos').value/1000,X=X0+(flip()?1-f:f)*(X1-X0);g.s.x=X;g.bad=blocked(X,g.s.y);}
@@ -54,7 +71,7 @@ function shoot(vx,vy){g.s.vx=vx;g.s.vy=vy;g.d=live().filter(a=>a.t!=='s').concat
 function back(t,k=1){for(let i=0;i<k;i++){for(let r=0;r<260;r+=8){let ok=false;for(let a=0;a<12&&!ok;a++){const X=B/2+Math.cos(a*.524)*r,Y=B/2+Math.sin(a*.524)*r;if(!blocked(X,Y,CR+.5)){g.d.push({t,x:X,y:Y,vx:0,vy:0,r:CR,m:1});ok=true;}}if(ok)break;}}}
 /* what the shot meant; o = {pot:[types]} */
 function judge(){const me=g.turn,op=1-me,P=g.pot,foul=P.includes('s'),n=t=>P.filter(p=>p===t).length;let again=false,m='';g.d=live().filter(a=>a.t!=='s');g.n++;
- if(!classic()){const v=n('w')*20+n('b')*10+n('q')*50;if(foul){for(const t of P)if(t!=='s')back(t);g.pts[me]=Math.max(0,g.pts[me]-10);m='Striker in the pocket. Minus 10';}else if(v){g.pts[me]+=v;again=true;m=`${v} points! Go again`;}
+ if(!classic()){const v=n('w')*20+n('b')*10+n('q')*50;if(biz())return business(P,foul,v);if(foul){for(const t of P)if(t!=='s')back(t);g.pts[me]=Math.max(0,g.pts[me]-10);m='Striker in the pocket. Minus 10';}else if(v){g.pts[me]+=v;again=true;m=`${v} points! Go again`;}
   if(!g.d.length)return over(g.pts[0]===g.pts[1]?-1:g.pts[0]>g.pts[1]?0:1);return next(again,m);}
  const my=mine(me),his=mine(op),own=n(my),q=n('q');
  if(foul){if(q||g.pend===me){back('q');g.pend=null;}const lost=9-count(my)-own;back(my,own+(lost>0?1:0));m='Foul! Striker pocketed'+(own+(lost>0?1:0)?', coin goes back':'');}
@@ -64,7 +81,7 @@ function judge(){const me=g.turn,op=1-me,P=g.pot,foul=P.includes('s'),n=t=>P.fil
  for(const[i,t]of[[me,my],[op,his]])if(!count(t)){if(g.queen!==null)return over(i);back(t);if(g.pend===i&&i===me){}m='The queen must go before the last coin';if(i===me&&g.pend!==me)again=false;}
  next(again,m);}
 function next(again,m){if(!again)g.turn=1-g.turn;hud();const w=nm(g.turn);msg(m?m+(again?'':`. ${w==='You'?'Your':w+"'s"} turn`):`${w==='You'?'Your':w+"'s"} turn`);place();}
-function over(w){g.ph='over';hud();const won=w===0||!cpu();if(w<0)TP.tone(400,400,.3);else won?TP.win():TP.lose();if(cpu()&&w===0)TP.save('carrom.wins',TP.load('carrom.wins',0)+1);const me=gen;setTimeout(()=>{if(me===gen)TP.sheet({title:w<0?'It is a tie':nm(w)+(nm(w)==='You'?' win!':' wins!'),text:classic()?`All coins cleared in ${g.n} shots.`:`${g.pts[0]} to ${g.pts[1]} points.`,actions:[['Play again',start],['Change game',menu]]});},900);}
+function over(w){g.ph='over';hud();const won=w===0||!cpu();if(w<0)TP.tone(400,400,.3);else won?TP.win():TP.lose();if(cpu()&&w===0)TP.save('carrom.wins',TP.load('carrom.wins',0)+1);const me=gen;setTimeout(()=>{if(me===gen)TP.sheet({title:w<0?'It is a tie':nm(w)+(nm(w)==='You'?' win!':' wins!'),text:biz()?(g.broke?`${g.broke} ran out of money. `:'')+`${nm(0)}: \u20b9${worth(0)}. ${nm(1)}: \u20b9${worth(1)}. Money and land together.`:classic()?`All coins cleared in ${g.n} shots.`:`${g.pts[0]} to ${g.pts[1]} points.`,actions:[['Play again',start],['Change game',menu]]});},900);}
 /* ---- computer: line up real shots, play each one out in its head, then add human error ---- */
 function clear(ax,ay,bx,by,w,skip){const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L;return!live().some(o=>{if(skip.includes(o)||o.t==='s')return false;const t=(o.x-ax)*ux+(o.y-ay)*uy;return t>0&&t<L&&Math.abs((o.x-ax)*uy-(o.y-ay)*ux)<w+o.r-1;});}
 function wants(t){if(!classic())return true;const left=count(mine(g.turn));if(t==='q')return left>0&&g.queen===null;return t===mine(g.turn)&&!(left===1&&count('q')&&g.pend!==g.turn);}
@@ -73,7 +90,7 @@ function shots(){const o=[],Y=lineY(g.turn);for(let i=0;i<=12;i++){const X=X0+(X
  o.sort((a,b)=>b.s-a.s);const r=o.slice(0,26);for(let i=0;i<12;i++){const X=X0+(X1-X0)*Math.random();if(!blocked(X,Y)){const t=live().filter(c=>wants(c.t)),c=t[Math.random()*t.length|0]||{x:B/2,y:B/2};r.push({X,a:Math.atan2(c.y-Y,c.x-X)+(Math.random()-.5)*.06,v:1500+Math.random()*1500});}}return r;}
 /* step(n) plays n slices and says whether the shot is still running, so a slow phone never waits on a whole shot */
 function trial(s){const t=tryOut(s);t.step(3600);return t.sc;}
-function tryOut(s){const ds=live().filter(a=>a.t!=='s').map(a=>({...a})),k=striker(s.X,lineY(g.turn));k.vx=Math.cos(s.a)*s.v;k.vy=Math.sin(s.a)*s.v;ds.push(k);const my=mine(g.turn),me={sc:0,left:3600,step(n){while(n-->0&&me.left-->0)if(!slice(ds,see))return false;return me.left>0;}};
+function tryOut(s){const ds=live().filter(a=>a.t!=='s').map(a=>({...a})),k=striker(s.X,lineY(g.turn));k.vx=Math.cos(s.a)*s.v;k.vy=Math.sin(s.a)*s.v;ds.push(k);const my=mine(g.turn),me={sc:0,left:3600,step(n){while(n-->0&&me.left-->0)if(!slice(ds,see)){if(biz())me.sc+=landValue(k,g.turn);return false;}return me.left>0;}};
  const see=(e,a)=>{if(e!=='pot')return;me.sc+=a.t==='s'?-60:!classic()?{w:20,b:10,q:50}[a.t]:a.t===my?20:a.t==='q'?26:-14;};return me;}
 function think(){msg('Computer is lining up');const me=gen;setTimeout(()=>{if(me!==gen||g.ph!=='aim')return;const l=shots();let i=0,T=null;const work=()=>{if(me!==gen||g.ph!=='aim')return;const t=performance.now();while(i<l.length&&performance.now()-t<5){T=T||tryOut(l[i]);if(!T.step(60)){l[i].r=T.sc+Math.random()*2;i++;T=null;}}i<l.length?setTimeout(work,4):decide(l,me);};work();},350);}
 function decide(l,me){l.sort((a,b)=>b.r-a.r);const lv=cfg.level,s=l[lv==='easy'?Math.min(l.length-1,Math.random()*5|0):0]||{X:B/2,a:g.turn?Math.PI/2:-Math.PI/2,v:1800};
@@ -106,14 +123,17 @@ const now=a=>g.ph==='run'?[Math.max(a.r,Math.min(B-a.r,a.x+a.vx*acc)),Math.max(a
 /* first thing the striker would touch */
 function ray(X,Y,ux,uy){let t=1e9,o=null;if(ux)t=Math.min(t,((ux>0?B-SR:SR)-X)/ux);if(uy)t=Math.min(t,((uy>0?B-SR:SR)-Y)/uy);for(const a of live()){if(a.t==='s')continue;const dx=a.x-X,dy=a.y-Y,p=dx*ux+dy*uy;if(p<=0)continue;const q=dx*dx+dy*dy-p*p,R=(SR+CR)**2;if(q<R){const h=p-Math.sqrt(R-q);if(h>=0&&h<t){t=h;o=a;}}}return{t,o};}
 /* nothing moved since the last picture: leave it on screen, which keeps phones cool and fast */
-let shown='';function still(){if(!g||g.ph==='run'||(g.fall||[]).some(f=>f.k>-.2))return shown='',false;const A=drag||g.ai,k=[g.ph,gen,g.n,g.turn,g.d.length,g.s&&g.s.x,g.s&&g.s.in,g.bad,A&&A.a,A&&A.v,view.k,!!bg].join();if(k===shown)return true;shown=k;return false;}
+let shown='';function still(){if(!g||g.ph==='run'||(g.fall||[]).some(f=>f.k>-.2))return shown='',false;const A=drag||g.ai,k=[g.ph,gen,g.n,g.turn,g.d.length,g.s&&g.s.x,g.s&&g.s.in,g.bad,A&&A.a,A&&A.v,view.k,!!bg,biz()].join();if(k===shown)return true;shown=k;return false;}
+function drawLand(){x.lineCap='round';x.textAlign='center';x.textBaseline='middle';x.font='800 25px "Avenir Next Condensed","Roboto Condensed",sans-serif';for(const l of g.land){const hot=g.deal&&g.deal.l===l;if(l.own!==null||hot){x.globalAlpha=.5;x.strokeStyle=hot?'#ffb81c':OWN[l.own];x.lineWidth=l.w*2+(l.k==='arrow'?12:0);x.beginPath();x.moveTo(...l.a);x.lineTo(l.b[0]+.01,l.b[1]);x.stroke();x.globalAlpha=1;}
+  x.save();x.translate(...l.tag);if(flip()&&g.ph!=='over')x.rotate(Math.PI);x.fillStyle=l.own===null?'#fff6e0':OWN[l.own];x.beginPath();x.moveTo(-18,0);x.lineTo(18,0);x.lineWidth=31;x.strokeStyle=x.fillStyle;x.stroke();x.fillStyle=l.own===null?'#2b140a':'#fff';x.fillText('\u20b9'+(l.own===null?l.price:l.rent),0,1);x.restore();}x.lineCap='butt';}
 function draw(dt=0){if(!bg)board();x.setTransform(1,0,0,1,0,0);x.drawImage(bg,0,0);x.setTransform(view.k,0,0,view.k,42*view.k,42*view.k);if(!g)return;if(flip()&&g.ph!=='over')x.transform(-1,0,0,-1,B,B);
+ if(g.land)drawLand();
  for(const f of g.fall||[]){f.k-=dt/.32;if(f.k>0){const e=1-f.k,s=1-.45*e,r=f.t==='s'?SR:CR,R0=(r+9)*s,q=Math.min(1,e*1.8);x.globalAlpha=Math.min(1,f.k*1.6);x.drawImage(stamp(f.t,r),f.x0+(f.x-f.x0)*q-R0,f.y0+(f.y-f.y0)*q-R0,R0*2,R0*2);x.globalAlpha=1;}}
  for(const a of g.d)if(!a.in&&a.t!=='s')piece(a);if(g.s&&!g.s.in&&g.ph!=='over'){if(g.ph==='aim'&&g.bad&&!(cpu()&&g.turn)){x.fillStyle='#ff000066';x.beginPath();x.arc(g.s.x,g.s.y,SR+8,0,7);x.fill();}piece(g.s);}
  const A=g.ph==='aim'?(drag&&drag.v>0?drag:g.ai):null;if(A){const ux=Math.cos(A.a),uy=Math.sin(A.a),h=ray(g.s.x,g.s.y,ux,uy),ex=g.s.x+ux*h.t,ey=g.s.y+uy*h.t;x.strokeStyle='#fff';x.lineWidth=4;x.setLineDash([12,9]);x.beginPath();x.moveTo(g.s.x,g.s.y);x.lineTo(ex,ey);x.stroke();x.setLineDash([]);x.lineWidth=2.5;x.beginPath();x.arc(ex,ey,SR,0,7);x.stroke();
   if(h.o){const dx=h.o.x-ex,dy=h.o.y-ey,l=Math.hypot(dx,dy);x.strokeStyle='#ffe45c';x.lineWidth=4;x.beginPath();x.moveTo(h.o.x,h.o.y);x.lineTo(h.o.x+dx/l*75,h.o.y+dy/l*75);x.stroke();}
   const p=A.v/VMAX;x.strokeStyle=p>.75?'#ff4f3a':p>.4?'#ffb81c':'#4bd07a';x.lineWidth=8;x.beginPath();x.arc(g.s.x,g.s.y,SR+11,-Math.PI/2,-Math.PI/2+p*6.283);x.stroke();}}
-function hud(){for(const i of[0,1]){const e=$('s'+i);e.classList.toggle('on',g.turn===i&&g.ph!=='over');const t=mine(i);e.innerHTML=`<span>${classic()?`<i style="background:${HEX[t]}"></i>`:''}${nm(i)}${g.queen===i?' <i style="background:'+HEX.q+'"></i>':''}</span><b>${classic()?count(t)+' left':g.pts[i]}</b>`;}}
+function hud(){for(const i of[0,1]){const e=$('s'+i);e.classList.toggle('on',g.turn===i&&g.ph!=='over');const t=mine(i);e.innerHTML=g.land?`<span><i style="background:${OWN[i]}"></i>${nm(i)}<small>Land \u20b9${owned(i)}</small></span><b>\u20b9${g.pts[i]}</b>`:`<span>${classic()?`<i style="background:${HEX[t]}"></i>`:''}${nm(i)}${g.queen===i?' <i style="background:'+HEX.q+'"></i>':''}</span><b>${classic()?count(t)+' left':g.pts[i]}</b>`;}}
 let lastHit=0;function ev(e,a,p){const now=performance.now();if(e==='pot'){g.pot.push(a.t);(g.fall=(g.fall||[]).filter(f=>f.k>0)).push({t:a.t,x:p[0],y:p[1],x0:a.x,y0:a.y,k:1});TP.noise(320,1.2,.8,.12);TP.tone(260,110,.2,.2,'triangle');if(a.t==='q')TP.tone(700,1200,.3,.12);}else if(now-lastHit>18){const v=Math.min(1,(e==='wall'?a*.7:a)/1800);if(v>.04){lastHit=now;e==='wall'?TP.noise(420,1.5,v*.7,.06):(TP.noise(2300,2.5,v*.9,.035),TP.tone(1500,900,.03,v*.12,'triangle'));}}}
 function run(dt){if(g&&g.ph==='run'){acc+=dt;let mv=true,n=0;while(acc>=DT&&mv&&n++<60){acc-=DT;g.t+=DT;mv=slice(g.d,ev);}if(!mv||g.t>14){g.ph='wait';const me=gen;setTimeout(()=>{if(me===gen)judge();},fastJudge?0:380);}}}
 let fastJudge=false;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;run(dt);if(!still())draw(dt);}
@@ -124,10 +144,11 @@ cv.addEventListener('pointerdown',e=>{if(!can())return;e.preventDefault();if(g.b
 cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const[X,Y]=pt(e),dx=drag.X-X,dy=drag.Y-Y,l=Math.hypot(dx,dy);drag.a=Math.atan2(dy,dx);drag.v=l<22?0:Math.min(1,(l-22)/250)**1.25*(VMAX-200)+200;});
 cv.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(can()&&d.v>0)shoot(Math.cos(d.a)*d.v,Math.sin(d.a)*d.v);});cv.addEventListener('pointercancel',()=>drag=null);
 $('pos').addEventListener('input',()=>{if(can())setPos();});
-function menu(){gen++;if(g)g.ph='over';TP.sheet({title:'Carrom',text:cfg.rule?'Slide the striker into place, pull back on the board to aim, and let go to shoot.':'',cfg,groups:c=>[['mode','Play against',[['cpu','Computer'],['two','A friend, same screen']]],...(c.mode==='cpu'?[['level','Computer level',[['easy','Easy'],['medium','Medium'],['hard','Hard']]]]:[]),['rule','Rules',[['classic','Classic'],['points','Points']]]],actions:[['Play',start]],
- note:'<b>Classic:</b> clear your own colour first. The queen must be covered by one of your coins. Pocketing the striker costs a coin.<br><b>Points:</b> pocket anything. White 20, black 10, queen 50.'});}
+function menu(){gen++;if(g)g.ph='over';TP.sheet({title:'Carrom',text:cfg.rule?'Slide the striker into place, pull back on the board to aim, and let go to shoot.':'',cfg,groups:c=>[['mode','Play against',[['cpu','Computer'],['two','A friend, same screen']]],...(c.mode==='cpu'?[['level','Computer level',[['easy','Easy'],['medium','Medium'],['hard','Hard']]]]:[]),['rule','Rules',[['classic','Classic'],['points','Points'],['biz','Business']]]],actions:[['Play',start]],
+ note:'<b>Classic:</b> clear your own colour first. The queen must be covered by one of your coins. Pocketing the striker costs a coin.<br><b>Points:</b> pocket anything. White 20, black 10, queen 50.<br><b>Business:</b> both start with \u20b9100. Pocket coins to earn (white \u20b920, black \u20b910, queen \u20b950). When your striker stops on a free arrow, line or the centre circle, you can buy it. When it stops on the other side\u2019s, you pay rent. When the board is empty, the richest wins.'});}
+$('buy').firstChild.onclick=()=>settleDeal(true);$('buy').lastChild.onclick=()=>settleDeal(false);
 addEventListener('resize',size);size();TP.soundButton($('snd'));$('menu').onclick=menu;g={d:rack(),turn:0,ph:'over',s:null,queen:null,pts:[0,0]};hud();menu();requestAnimationFrame(frame);
-window.__t={now,draw,cfg,start,shoot,trial,shots,judge,run,rack,slice,think,lineY,count,get g(){return g;},set fastJudge(v){fastJudge=v;}};
+window.__t={settleDeal,landAt,worth,now,draw,cfg,start,shoot,trial,shots,judge,run,rack,slice,think,lineY,count,get g(){return g;},set fastJudge(v){fastJudge=v;}};
 })();
 </script>
 </body>

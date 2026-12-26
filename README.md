@@ -10,7 +10,7 @@ No app, no sign-up, no ads. Open it on a phone, tablet or laptop and start.
 | --- | --- |
 | [Cricket](https://raybittuiq.github.io/cricket/) | Pick a country and your XI, then bat, bowl and run in 3D with a crowd and commentary |
 | [Trump cards](https://raybittuiq.github.io/trump-cards/) | Call a career number from your card. The highest takes every card. 2 to 4 players |
-| [Carrom](https://raybittuiq.github.io/carrom/) | Pull back, let go, cover the queen |
+| [Carrom](https://raybittuiq.github.io/carrom/) | Pull back, let go, cover the queen. Or play Business: buy the arrows and lines, and collect rent |
 | [Ludo](https://raybittuiq.github.io/ludo/) | 2, 3 or 4 players: friends, computer, or both |
 | [Snake](https://raybittuiq.github.io/snake/) | The old phone game, plus ghosts, portals and rocks |
 | [Tic tac toe](https://raybittuiq.github.io/tic-tac-toe/) | Classic, or the version where old marks vanish |
