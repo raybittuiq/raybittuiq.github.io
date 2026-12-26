@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2733">
+<title>Cricket Trump Cards | Time Pass</title>
+<link rel="icon" href="../shared/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+.stage{flex-direction:column;gap:10px;justify-content:flex-start;overflow:auto;background:radial-gradient(ellipse at 50% 40%,#1c6a4a,#0d3a2c 75%)}
+#seats{display:flex;gap:8px;width:100%;max-width:760px;flex:none}
+.seat{flex:1;min-width:0;background:#0a2733cc;border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.25;color:var(--dim);border:2px solid transparent;transition:border-color .3s}
+.seat b{display:block;color:var(--paper);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat.on{border-color:var(--accent)}.seat.out{opacity:.45}
+.seat u{display:block;height:5px;border-radius:3px;background:#ffffff26;margin-top:5px;overflow:hidden}.seat u::after{content:"";display:block;height:100%;width:var(--w);background:var(--accent);transition:width .5s}
+#msg{font-size:21px;font-weight:700;text-align:center;line-height:1.25;min-height:1.3em;flex:none}
+#table{flex:1;min-height:0;width:100%;display:flex;gap:12px;justify-content:center;align-items:center}
+.card{width:min(330px,100%);background:var(--paper);color:var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 0 0 5px #fff,0 12px 26px #0008;display:flex;flex-direction:column;animation:deal .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes deal{from{transform:translateY(60px) rotate(5deg);opacity:0}}
+.top{background:var(--c);color:var(--t);padding:12px 14px 11px;display:flex;align-items:center;gap:12px;position:relative}
+.top svg{width:52px;height:58px;flex:none}.top b{display:block;font-size:25px;line-height:1.05;font-weight:800;text-wrap:balance}.top span{font-size:15px;font-weight:600}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#0a273322}
+.st button{background:var(--paper);display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:9px 11px;font-size:15px;text-align:left;min-height:42px;color:#41545c}.st button b{font-size:19px;font-weight:800;color:var(--ink)}
+.st button:first-child:nth-last-child(odd){grid-column:1/3}
+.can .st button:not([disabled]){cursor:pointer}.can .st button:not([disabled]):hover{background:#ffe6a6}.st button[disabled]{cursor:default}
+.st button.hit{background:var(--accent)!important;color:var(--ink)}
+.back{background:repeating-linear-gradient(45deg,#12475a 0 10px,#0e3a4a 10px 20px);min-height:300px;display:grid;place-items:center;color:var(--paper);font-weight:800;font-size:26px;text-align:center;line-height:1.1}
+/* reveal: everyone's card side by side, only the called number shown large */
+.duel{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;width:100%;max-width:900px}
+.duel .card{width:auto;transition:transform .5s,opacity .5s,box-shadow .5s;animation-delay:calc(var(--i)*.12s);animation-fill-mode:backwards}
+.duel .top{flex-direction:column;text-align:center;gap:5px;padding:12px 8px;min-height:148px;justify-content:center}.duel .top b{font-size:20px}
+.big{text-align:center;padding:14px 6px 16px;font-size:15px;line-height:1.2;color:#41545c}.big b{display:block;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:800;color:var(--ink)}.big i{font-style:normal;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;font-size:16px}
+.duel .win{transform:translateY(-8px);box-shadow:0 0 0 6px var(--accent),0 16px 30px #000a}.duel .lose{opacity:.6}
+#act{flex:none;min-height:54px;display:flex;justify-content:center;width:100%}#act .go{margin:0;min-width:220px}#act:empty{min-height:0}
+@media(max-width:520px){.duel{gap:8px}.duel.many{grid-template-columns:1fr 1fr}.duel.many .top{min-height:104px;padding:8px}.duel.many .top svg{display:none}.duel.many .big{padding:8px 4px}.seat{padding:6px 8px;font-size:13px}.seat b{font-size:15px}.st button{padding:8px 9px;font-size:14px}.st button b{font-size:18px}}
+@media(max-height:640px) and (orientation:portrait){.stage{gap:7px}.top{padding:8px 12px}.top svg{width:38px;height:42px}.st button{min-height:36px;padding:5px 9px}#msg{font-size:18px}}
+@media(orientation:landscape) and (max-height:520px){.stage{display:grid;grid-template-columns:190px 1fr;grid-template-rows:auto 1fr auto;gap:8px 14px;padding-top:8px}#seats{grid-row:1/3;flex-direction:column;gap:6px}#seats .seat{flex:none;padding:4px 9px}#msg{font-size:18px;grid-column:2}#table{grid-column:2;grid-row:2/4}#act{grid-column:1;grid-row:3;min-height:0}#act .go{min-width:0;width:100%;font-size:18px;padding:10px}
+ .card{width:min(470px,100%)}.top{padding:6px 12px}.top svg{width:30px;height:34px}.top b{font-size:20px}.st{grid-template-columns:repeat(3,1fr)}.st button{min-height:36px;padding:5px 9px;font-size:14px}.st button b{font-size:17px}.st button:first-child:nth-last-child(odd){grid-column:auto}.back{min-height:190px}.duel .top{min-height:84px;padding:6px}.duel .top svg{display:none}.duel .top b{font-size:17px}.big{padding:7px 4px}.big b{font-size:26px}}
+</style>
+</head>
+<body class="game">
+<header class="bar"><a href="../index.html">All games</a><h1>Trump Cards</h1><button id="snd">Sound</button><button id="menu">New game</button></header>
+<main class="stage"><div id="seats"></div><div id="msg" aria-live="polite"></div><div id="table"></div><div id="act"></div></main>
+<script src="../shared/ui.js"></script>
+<script src="players.js"></script>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+/* [key, label, decimals]; the highest number wins, except economy, where the lowest does */
+const STATS=[['m','Matches',0],['r','Runs',0],['b','Balls faced',0],['s','Strike rate',2],['a','Average',2],['hs','Highest',0],['h','100s',0],['f','50s',0],['x4','4s',0],['x6','6s',0],['c','Catches',0],['w','Wickets',0],['bb','Balls bowled',0],['e','Economy',2]],LABEL=Object.fromEntries(STATS.map(s=>[s[0],s]));
+const FN={o:'ODI',t:'Test',i:'T20I'};
+const FLAG={'India':['#1c6dd0','#fff'],'Australia':['#f0c419','#10201b'],'England':['#c8102e','#fff'],'Pakistan':['#0b7a43','#fff'],'South Africa':['#1f8a4c','#fff'],'New Zealand':['#20242b','#fff'],'Sri Lanka':['#1b3f94','#ffd75e'],'West Indies':['#7b1e3a','#ffd76a'],'Bangladesh':['#0a6b50','#fff'],'Zimbabwe':['#c9252d','#ffe05a'],'Afghanistan':['#2456c7','#fff'],'Ireland':['#1d9a55','#fff'],'Netherlands':['#ef6c1a','#10201b'],'Scotland':['#4b2a86','#fff']},col=c=>FLAG[c]||['#2c5364','#fff'];
+const cfg=TP.load('trump.cfg',{n:2,h:1,f:'o',size:'all',lv:'medium',pool:50});if(!cfg.pool)cfg.pool=50;if(!Array.isArray(cfg.ct))cfg.ct=[];let G=null,gen=0,fast=false;
+const wait=ms=>new Promise(r=>fast?r():setTimeout(r,ms));
+const val=(c,k)=>c.v[k]===undefined?null:c.v[k];
+const shown=(c,k)=>{const v=val(c,k);if(v===null)return'\u2013';const t=LABEL[k][2]?v.toFixed(LABEL[k][2]):v.toLocaleString('en-IN');return t+(k==='hs'&&c.v.no?'*':'');};
+/* not-out breaks a tie on highest score, as it does on a real scorecard */
+const rank=(c,k)=>{const v=val(c,k);return v===null?-1:k==='e'?1000-v:v+(k==='hs'&&c.v.no?.5:0);};
+/* players.js lists the biggest careers first, so a smaller pool means the more famous names */
+const deck=(f,o={})=>{const big=o.ct&&o.ct.length?nations(f).map(x=>x[0]):[],a=CARDS.filter(c=>c[f]&&(!big.length||o.ct.includes(big.includes(c.c)?c.c:'Other countries'))).map(c=>({n:c.n,c:c.c,v:c[f]}));return o.pool>0?a.slice(0,o.pool):a;};
+const nations=f=>{const m={};for(const c of CARDS)if(c[f])m[c.c]=(m[c.c]||0)+1;const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),big=e.filter(x=>x[1]>=8),o=e.filter(x=>x[1]<8).reduce((a,x)=>a+x[1],0);return o>=8?[...big,['Other countries',o]]:big;};
+/* a country needs 8 cards to be picked alone (4 players, 2 cards each); smaller ones share one button */
+/* keep the choices possible: countries that exist in this format, and enough cards for everyone */
+function fit(c){if(c.h>c.n)c.h=c.n;const N=nations(c.f).map(x=>x[0]);c.ct=c.ct.filter(x=>N.includes(x));const most=deck(c.f,c).length/c.n|0;if(c.pool!=='all'&&c.pool>=deck(c.f,{ct:c.ct}).length)c.pool='all';c.each=most;c.sizes=['all',...[5,10,20].filter(x=>x<most)];if(!c.sizes.includes(c.size))c.size='all';return c;}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+/* a generic shirt, never a likeness */
+const shirt=c=>{const[a,b]=col(c.c);const s=c.n.split(' ').map(x=>x[0]).join('').replace(/[^A-Z]/g,'').slice(0,3);return`<svg viewBox="0 0 52 58" aria-hidden="true"><path d="M17 4 3 12l5 14 6-3v31h24V23l6 3 5-14L35 4c-3 6-15 6-18 0z" fill="${a}" stroke="${b}" stroke-width="2.500" stroke-linejoin="round"/><text x="26" y="39" text-anchor="middle" font-size="14" font-weight="800" fill="${b}" font-family="inherit">${s}</text></svg>`;};
+function top(c){const d=mk('div','top');d.style.setProperty('--c',col(c.c)[0]);d.style.setProperty('--t',col(c.c)[1]);d.innerHTML=shirt(c);const t=mk('div');t.append(mk('b','',c.n),mk('span','',c.c));d.append(t);return d;}
+function cardEl(c,onPick){const e=mk('div','card'+(onPick?' can':''));e.append(top(c));const s=mk('div','st');for(const[k,l]of STATS){const b=mk('button');b.dataset.s=k;b.append(mk('span','',k==='e'?'Economy (low wins)':l),mk('b','',shown(c,k)));b.disabled=!onPick||val(c,k)===null;if(onPick)b.onclick=()=>onPick(k,b);s.append(b);}e.append(s);return e;}
+const say=t=>$('msg').textContent=t;
+const live=()=>G.p.filter(p=>p.cards.length),you=(p,a,b)=>`${p.name} ${p.name==='You'?a:b}`;
+function seats(){const tot=G.total;$('seats').replaceChildren(...G.p.map(p=>{const e=mk('div','seat'+(p===G.cur&&!G.done?' on':'')+(p.cards.length?'':' out'));e.style.setProperty('--w',p.cards.length/tot*100+'%');e.append(mk('b','',p.name),mk('span','',p.cards.length?`${p.cards.length} card${p.cards.length===1?'':'s'}`:'Out'),mk('u'));return e;}));}
+function act(label,f){$('act').replaceChildren();if(!label)return;const b=mk('button','go',label);b.onclick=()=>{$('act').replaceChildren();f();};$('act').append(b);b.focus({preventScroll:true});}
+const press=(label,g)=>new Promise(r=>act(label,()=>{if(g===gen)r();}));
+/* how each number ranks within this deck, so the computer calls what is strong for that card */
+function strength(c,k){const v=rank(c,k);if(v<0)return-1;const a=G.all[k];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;a[m]<v?lo=m+1:hi=m;}return lo/a.length;}
+function choose(c){const o=STATS.map(([k])=>[k,strength(c,k)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]);const n={easy:5,medium:2,hard:1}[cfg.lv];return o[Math.min(o.length-1,Math.random()*n|0)][0];}
+/* highest number takes every card on the table. A tie leaves them in the middle for the next winner, and the same player calls again. */
+function settle(cur,played,k,pot){let best=-2,win=[];for(const x of played){const r=rank(x.c,k);if(r>best){best=r;win=[x];}else if(r===best)win.push(x);}
+ const all=pot.concat(played.map(x=>x.c));if(win.length>1)return{win:null,tied:win,pot:all};win[0].p.cards.push(...shuffle(all));return{win:win[0].p,tied:[],pot:[]};}
+async function game(g){while(g===gen){const alive=live();if(alive.length<=1)return end(alive[0]);if(!G.cur.cards.length)G.cur=nextFrom(G.cur);const p=G.cur,humans=G.p.filter(q=>q.human).length;seats();let k;
+  const played=()=>live().map(q=>({p:q,c:q.cards[0]}));const c=p.cards[0];
+  if(p.human){if(humans>1){const b=mk('div','card back',`${p.name}, your turn`);$('table').replaceChildren(b);say(`Pass the phone to ${p.name}`);await press('Show my card',g);if(g!==gen)return;}
+   say(`${p.name==='You'?'Your call':p.name+', your call'}. Tap your best number`);k=await new Promise(r=>$('table').replaceChildren(cardEl(c,(s,b)=>{if(g!==gen||b.classList.contains('hit'))return;b.classList.add('hit');TP.tone(520,760,.09,.14,'triangle');$('table').querySelectorAll('button').forEach(x=>x.disabled=true);r(s);})));await wait(450);}
+  else{const mine=humans===1&&G.p.find(q=>q.human&&q.cards.length);$('table').replaceChildren(mine?cardEl(mine.cards[0]):mk('div','card back',`${p.name} is choosing`));say(`${p.name} is choosing...`);await wait(1500);if(g!==gen)return;k=choose(c);say(`${p.name} calls ${LABEL[k][1].toLowerCase()}!`);TP.tone(420,620,.12,.14,'triangle');$('table').querySelector(`[data-s="${k}"]`)?.classList.add('hit');await wait(1500);}
+  if(g!==gen)return;const T=played();live().forEach(q=>q.cards.shift());const res=settle(p,T,k,G.pot),carried=G.pot.length;G.pot=res.pot;G.rounds++;
+  const D=mk('div','duel'+(T.length>2?' many':''));D.style.setProperty('--n',T.length);T.forEach((x,i)=>{const e=mk('div','card');e.style.setProperty('--i',i);e.append(top(x.c));const b=mk('div','big');b.append(mk('i','',x.p.name),mk('b','',shown(x.c,k)),document.createTextNode(LABEL[k][1]));e.append(b);D.append(e);x.e=e;});
+  $('table').replaceChildren(D);say(`${LABEL[k][1]}: ${k==='e'?'lowest':'highest'} wins`);T.forEach((_,i)=>TP.noise(1500,1.2,.4,.06,i*.12));await wait(1100);if(g!==gen)return;
+  T.forEach(x=>x.e.classList.add(res.win?(x.p===res.win?'win':'lose'):res.tied.includes(x)?'win':'lose'));
+  if(res.win){const n=T.length-1+carried;G.cur=res.win;say(`${you(res.win,'win','wins')} with ${T.find(x=>x.p===res.win).c.n}! ${n} card${n===1?'':'s'} taken`);res.win.human?[523,659,784].forEach((f,i)=>TP.tone(f,f,.16,.14,'triangle',i*.08)):TP.tone(330,240,.25,.12,'triangle');}
+  else{say(`It is a tie! ${res.pot.length} cards wait in the middle for the next winner`);TP.tone(400,400,.25,.12);}
+  seats();const out=G.p.filter(q=>!q.cards.length&&!q.gone);out.forEach(q=>q.gone=1);
+  if(live().length>1&&!fast){if(humans)await press('Next round',g);else await wait(1800);}else if(!fast)await wait(1500);}}
+const nextFrom=p=>{let i=G.p.indexOf(p);for(let k=0;k<4;k++){i=(i+1)%G.p.length;if(G.p[i].cards.length)return G.p[i];}return p;};
+function end(w){G.done=true;act();seats();if(!w){const last=G.cur;w=last;}if(w.human){TP.win();if(cfg.h===1)TP.save('trump.wins',TP.load('trump.wins',0)+1);}else TP.lose();TP.sheet({title:you(w,'win','wins')+'!',text:`All ${G.total} cards collected in ${G.rounds} rounds.`,actions:[['Play again',start],['Change game',menu]]});}
+function start(){gen++;fit(cfg);TP.save('trump.cfg',cfg);const all=deck(cfg.f,cfg),each=cfg.size==='all'?cfg.each:cfg.size,d=shuffle(all.slice()).slice(0,cfg.n*each),names=['Asha','Dev','Kabir'];
+ G={p:Array.from({length:cfg.n},(_,i)=>({name:i<cfg.h?(cfg.h===1?'You':`Player ${i+1}`):`${names[i-cfg.h]} (computer)`,human:i<cfg.h,cards:d.slice(i*each,(i+1)*each)})),pot:[],rounds:0,total:d.length,all:{}};
+ for(const[k]of STATS)G.all[k]=all.map(c=>rank(c,k)).filter(v=>v>=0).sort((a,b)=>a-b);G.cur=G.p[0];act();TP.noise(1800,1,.5,.12);return game(gen);}
+function menu(){gen++;TP.sheet({title:'Cricket Trump Cards',text:'Cards are dealt at random. Call a number from your top card: the highest takes every card (for economy, the lowest), puts them at the back of the pile and calls next. Lose all your cards and you are out. Last one standing wins.',cfg,groups:c=>{fit(c);const every=deck(c.f,{ct:c.ct}).length;return[['n','Players',[[2,'2'],[3,'3'],[4,'4']]],['h','People on this phone',Array.from({length:c.n},(_,i)=>[i+1,i?`${i+1} people`:'Just me'])],['f','Cards',['o','t','i'].map(f=>[f,`${FN[f]} (${deck(f).length})`])],['ct','Countries (pick as many as you like)',[['','All countries'],...nations(c.f).map(([x,k])=>[x,`${x} (${k})`])],true],['pool','Player pool, biggest names first',[...[50,100,200].filter(x=>x<every).map(x=>[x,`Top ${x}`]),['all',`All ${every}`]]],['size','Cards each',c.sizes.map(x=>[x,x==='all'?`Split all equally (${c.each} each)`:x===5?'5 each, quick':x+' each'])],...(c.h<c.n?[['lv','Computer',[['easy','Easy'],['medium','Medium'],['hard','Hard']]]]:[])];},actions:[['Play',start]],
+ note:`${CARDS.length} players. Career numbers up to at least ${ASOF}. A dash means there is no number: the player never batted or bowled, or the old records did not count it fully.<br>Stats: <a href="https://www.espncricinfo.com/">ESPNcricinfo</a>, <a href="https://en.wikipedia.org/">Wikipedia</a> contributors (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and <a href="https://cricsheet.org/">Cricsheet</a> (<a href="https://opendatacommons.org/licenses/by/1-0/">ODC-BY 1.0</a>). A fan-made game, not linked to any of them.`});}
+TP.soundButton($('snd'));$('menu').onclick=menu;
+{const d=shuffle(deck('o'));if(d.length)$('table').replaceChildren(cardEl(d[0]));}menu();
+window.__t={cfg,start,settle,rank,choose,deck,shown,STATS,get G(){return G;},set fast(v){fast=v;}};
+})();
+</script>
+</body>
+</html>
