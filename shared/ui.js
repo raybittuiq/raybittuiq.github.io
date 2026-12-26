@@ -3,9 +3,11 @@ const TP=(()=>{'use strict';
 const load=(k,d)=>{try{const v=localStorage.getItem('tp.'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}};
 const save=(k,v)=>{try{localStorage.setItem('tp.'+k,JSON.stringify(v));}catch(e){}};
 let ctx=null,on=load('sound',true);
-let outp=null,nb=null;function wake(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} /* lets iPhones play with the silent switch on */
+let outp=null,nb=null;function make(){if(ctx)return;try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} /* lets iPhones play with the silent switch on */
  ctx=new(window.AudioContext||window.webkitAudioContext)();const l=ctx.createDynamicsCompressor();outp=ctx.createGain();outp.gain.value=2.2;outp.connect(l).connect(ctx.destination);nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
- if(ctx.state!=='running')ctx.resume();}
+function wake(){make();if(ctx.state!=='running')ctx.resume();}
+/* opening the audio system can block for a moment: do it while the menu loads, so the first tap only resumes it */
+setTimeout(()=>{if(on)try{make();}catch(e){}},250);
 /* phones only allow sound after a finished tap */
 for(const ev of['click','touchend','keydown'])addEventListener(ev,()=>{if(on)try{wake();}catch(e){}},true);
 /* noise(centre Hz, sharpness, volume, seconds): knocks, rattles, crunches */
