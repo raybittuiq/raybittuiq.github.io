@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2733">
+<title>Tic tac toe | Time Pass</title>
+<link rel="icon" href="../shared/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+.stage{flex-direction:column}
+#who{display:flex;gap:10px;width:min(92vw,58vh,460px)}
+#who div{flex:1;background:var(--card);border-radius:10px;padding:8px 12px;border:3px solid transparent}#who div.on{border-color:var(--accent)}
+#who b{font-size:28px;display:block;line-height:1.1}
+#b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(92vw,58vh,460px);aspect-ratio:1}
+#b button{background:var(--card);border-radius:12px;padding:16%}
+#b button:not([disabled]):hover{background:#235d73}
+#b svg{width:100%;height:100%;display:block;overflow:visible}
+#b path,#b circle{fill:none;stroke-width:15;stroke-linecap:round;stroke-dasharray:300;animation:d .3s ease-out}
+@media(max-height:480px) and (orientation:landscape){.stage{display:grid;grid-template-columns:auto 200px;grid-template-rows:1fr 1fr;justify-content:center;align-items:center}#b{grid-row:1/3;grid-column:1;width:calc(100vh - 84px)}#who{grid-column:2;width:200px;align-self:end}#msg{grid-column:2;align-self:start}}
+@keyframes d{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
+#b .x{stroke:var(--accent)}#b .o{stroke:var(--pink)}#b .fade{opacity:.3}#b button.w{background:var(--paper)}
+#msg{font-size:22px;font-weight:700;min-height:1.4em;text-align:center}
+</style>
+</head>
+<body class="game">
+<header class="bar"><a href="../index.html">All games</a><h1>Tic tac toe</h1><button id="snd">Sound</button><button id="menu">New game</button></header>
+<main class="stage"><div id="who"><div id="p0"><span></span><b>0</b></div><div id="p1"><span></span><b>0</b></div></div><div id="b"></div><div id="msg" aria-live="polite"></div></main>
+<script src="../shared/ui.js"></script>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const cfg=TP.load('ttt.cfg',{mode:'cpu',level:'medium',rule:'classic'});let s,score=[0,0],first=0,timer=0;
+const lineOf=b=>L.find(l=>b[l[0]]!==null&&b[l[0]]===b[l[1]]&&b[l[0]]===b[l[2]]);
+const fresh=t=>({b:Array(9).fill(null),h:[[],[]],t,over:false});
+const free=g=>g.b.map((v,i)=>v===null?i:-1).filter(i=>i>=0);
+/* vanishing rule: a fourth mark removes that player's oldest one */
+function put(g,i){const n={b:g.b.slice(),h:[g.h[0].slice(),g.h[1].slice()],t:1-g.t,over:false};n.b[i]=g.t;n.h[g.t].push(i);if(cfg.rule==='vanish'&&n.h[g.t].length>3)n.b[n.h[g.t].shift()]=null;return n;}
+function search(g,me,depth,a,b){if(lineOf(g.b))return g.t===me?-100-depth:100+depth;const f=free(g);if(!f.length||!depth)return 0;const mx=g.t===me;let best=mx?-999:999;
+ for(const i of f){const v=search(put(g,i),me,depth-1,a,b);if(mx){best=Math.max(best,v);a=Math.max(a,v);}else{best=Math.min(best,v);b=Math.min(b,v);}if(a>=b)break;}return best;}
+function think(g){const f=free(g);if(Math.random()<{easy:.65,medium:.22,hard:0}[cfg.level])return f[Math.random()*f.length|0];
+ let best=-1e9,o=[];for(const i of f){const v=search(put(g,i),g.t,cfg.rule==='vanish'?6:9,-999,999);if(v>best){best=v;o=[i];}else if(v===best)o.push(i);}return o[Math.random()*o.length|0];}
+const cpu=()=>cfg.mode==='cpu',name=i=>cpu()?['You','Computer'][i]:['Player X','Player O'][i];
+const cells=[...Array(9)].map((_,i)=>{const e=document.createElement('button');e.onclick=()=>{if(!s.over&&s.b[i]===null&&!(cpu()&&s.t===1))move(i);};$('b').append(e);return e;});
+function draw(){const w=lineOf(s.b);cells.forEach((c,i)=>{const v=s.b[i],k=v+'';if(c.dataset.v!==k){c.dataset.v=k;c.innerHTML=v===null?'':v===0?'<svg viewBox="0 0 100 100"><path class="x" d="M12 12L88 88M88 12L12 88"/></svg>':'<svg viewBox="0 0 100 100"><circle class="o" cx="50" cy="50" r="40"/></svg>';}
+  c.disabled=v!==null||s.over||cpu()&&s.t===1;c.setAttribute('aria-label',`Row ${(i/3|0)+1}, column ${i%3+1}, ${v===null?'empty':v?'O':'X'}`);c.classList.toggle('w',!!w&&w.includes(i));
+  const old=cfg.rule==='vanish'&&!s.over&&s.h[s.t].length===3&&s.h[s.t][0]===i;if(c.firstChild)c.firstChild.classList.toggle('fade',old);});
+ for(const i of[0,1]){const e=$('p'+i);e.classList.toggle('on',!s.over&&s.t===i);e.firstChild.textContent=name(i)+(cpu()?(i?' (O)':' (X)'):'');e.lastChild.textContent=score[i];}}
+function move(i){s=put(s,i);TP.tone(s.t?520:380,s.t?640:300,.09,.18,'triangle');const w=lineOf(s.b);if(w||!free(s).length)s.over=true;draw();
+ if(w){const p=1-s.t;score[p]++;$('msg').textContent=cpu()?(p?'Computer wins this one':'You win!'):name(p)+' wins!';cpu()&&p?TP.lose():TP.win();if(cpu()&&!p)TP.save('ttt.wins',TP.load('ttt.wins',0)+1);draw();}
+ else if(s.over)$('msg').textContent='Draw. Nobody blinked.';else return turn();
+ first=1-first;timer=setTimeout(()=>{if(!TP.open())TP.sheet({title:$('msg').textContent,text:`${name(0)} ${score[0]}, ${name(1)} ${score[1]}`,actions:[['Next round',round],['Change game',menu]]});},1300);}
+function turn(){$('msg').textContent=cpu()?(s.t?'Computer is thinking':'Your turn'):name(s.t)+' to play';if(cpu()&&s.t===1){const g=s;timer=setTimeout(()=>{if(g===s)move(think(s));},480);}}
+function round(){clearTimeout(timer);s=fresh(first);draw();turn();}
+function menu(){clearTimeout(timer);TP.sheet({title:'Tic tac toe',text:'Three in a row wins. In the vanishing game you only keep three marks, so there are no draws.',cfg,groups:c=>[['mode','Play against',[['cpu','Computer'],['two','A friend, same screen']]],...(c.mode==='cpu'?[['level','Computer level',[['easy','Easy'],['medium','Medium'],['hard','Hard']]]]:[]),['rule','Rules',[['classic','Classic'],['vanish','Vanishing marks']]]],
+ actions:[['Play',()=>{TP.save('ttt.cfg',cfg);score=[0,0];first=0;round();}]]});}
+TP.soundButton($('snd'));$('menu').onclick=menu;s=fresh(0);draw();menu();
+window.__t={cfg,think,put,fresh,lineOf,free,get s(){return s;}};
+})();
+</script>
+</body>
+</html>

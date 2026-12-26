@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123a4a">
+<meta name="description" content="Free browser games: 3D cricket, carrom, ludo, snake and tic tac toe. Play on phone or laptop.">
+<title>Time Pass: free browser games</title>
+<link rel="icon" href="shared/icon.svg">
+<link rel="stylesheet" href="shared/ui.css">
+<style>
+main{max-width:1120px;margin:auto;padding:clamp(22px,5vw,56px) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(58px,13vw,132px);line-height:.88;font-weight:800;letter-spacing:-.02em}
+main>p{font-size:clamp(19px,2.4vw,25px);color:var(--dim);margin:14px 0 clamp(22px,4vw,40px);max-width:36ch}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;text-decoration:none;background:var(--c);color:var(--t,#fff);transition:transform .18s}
+.g:hover{transform:translateY(-5px)}.g:active{transform:scale(.985)}
+.g:first-child{grid-column:span 2}
+.art{height:236px;overflow:hidden;display:block}.art svg,.art img{width:100%;height:100%;display:block;object-fit:cover}
+.txt{padding:14px 18px 16px;display:block}.txt b{font-size:31px;font-weight:800;line-height:1.1;display:block}.txt span{display:block;font-size:18px;line-height:1.35}.txt .st{font-weight:700;margin-top:6px}.txt .st:empty{display:none}
+@media(max-width:860px){.grid{grid-template-columns:1fr 1fr}.art{height:190px}}
+@media(max-width:520px){.grid{gap:12px;grid-template-columns:1fr}.g:first-child{grid-column:auto}.g:not(:first-child){flex-direction:row;align-items:center}.g:not(:first-child) .art{width:124px;height:124px;flex:none}.txt b{font-size:27px}.txt span{font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Time Pass</h1>
+<p>Five games for when you have ten minutes and nothing better to do.</p>
+<div class="grid">
+<a class="g" href="cricket/index.html" style="--c:#c8322b"><span class="art"><img src="shared/cricket.jpg" alt="" width="900" height="420"></span><span class="txt"><b>Cricket</b><span>Bat, bowl and run in 3D, with a full crowd and commentary.</span></span></a>
+<a class="g" href="carrom/index.html" style="--c:#6b3a22"><span class="art"><svg viewBox="0 0 300 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="236" fill="#e6bd7c"/><g fill="none" stroke="#5b2412" stroke-width="2"><circle cx="150" cy="112" r="66"/><circle cx="150" cy="112" r="60"/></g><g stroke="#0003"><circle cx="150" cy="112" r="14" fill="#d3203a"/><g fill="#f0dcae"><circle cx="150" cy="83" r="14"/><circle cx="175" cy="127" r="14"/><circle cx="125" cy="127" r="14"/><circle cx="222" cy="60" r="14"/></g><g fill="#2d2622"><circle cx="175" cy="97" r="14"/><circle cx="125" cy="97" r="14"/><circle cx="150" cy="141" r="14"/><circle cx="66" cy="72" r="14"/></g></g><path d="M106 214L135 158" stroke="#fff" stroke-width="4" stroke-dasharray="9 7"/><circle cx="102" cy="222" r="19" fill="#f7f7f2" stroke="#2f74d0" stroke-width="3"/><circle cx="102" cy="222" r="6" fill="#2f74d0"/></svg></span><span class="txt"><b>Carrom</b><span>Pull back, let go, cover the queen.</span><span class="st" data-k="carrom.wins" data-u="win"></span></span></a>
+<a class="g" href="ludo/index.html" style="--c:#ffb81c;--t:#0a2733"><span class="art"><svg viewBox="0 0 300 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="236" fill="#fff6e0"/><rect width="116" height="84" fill="#e0332c"/><rect x="184" width="116" height="84" fill="#2e9e4f"/><rect y="152" width="116" height="84" fill="#2f74d0"/><rect x="184" y="152" width="116" height="84" fill="#f2b01e"/><path d="M116 84L150 118L116 152z" fill="#e0332c"/><path d="M116 84L150 118L184 84z" fill="#2e9e4f"/><path d="M184 84L150 118L184 152z" fill="#f2b01e"/><path d="M116 152L150 118L184 152z" fill="#2f74d0"/><g stroke="#fff" stroke-width="4"><circle cx="58" cy="42" r="19" fill="#e0332c"/><circle cx="242" cy="42" r="19" fill="#2e9e4f"/><circle cx="58" cy="194" r="19" fill="#2f74d0"/><circle cx="242" cy="194" r="19" fill="#f2b01e"/></g><g transform="rotate(-14 150 118)"><rect x="118" y="86" width="64" height="64" rx="14" fill="#fff" stroke="#0a2733" stroke-width="3"/><g fill="#0a2733"><circle cx="135" cy="102" r="5.500"/><circle cx="165" cy="102" r="5.500"/><circle cx="135" cy="118" r="5.500"/><circle cx="165" cy="118" r="5.500"/><circle cx="135" cy="134" r="5.500"/><circle cx="165" cy="134" r="5.500"/></g></g></svg></span><span class="txt"><b>Ludo</b><span>2, 3 or 4 players. Friends, computer, or both.</span><span class="st" data-k="ludo.wins" data-u="win"></span></span></a>
+<a class="g" href="snake/index.html" style="--c:#38b26b;--t:#0a2733"><span class="art"><svg viewBox="0 0 300 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="236" fill="#99cd64"/><path d="M40 190H120V60H205V130" fill="none" stroke="#2c3a10" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 190H120V60H205V130" fill="none" stroke="#8a9a2e" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><circle cx="205" cy="134" r="24" fill="#6f7f1f"/><g fill="#fff"><circle cx="195" cy="142" r="7"/><circle cx="215" cy="142" r="7"/></g><circle cx="195" cy="145" r="3.500"/><circle cx="215" cy="145" r="3.500"/><circle cx="205" cy="198" r="17" fill="#e0332c"/><path d="M205 184l5-11" stroke="#4a2c12" stroke-width="4"/><circle cx="252" cy="54" r="19" fill="#0a2733"/><circle cx="252" cy="54" r="14" fill="#b9a7ff"/></svg></span><span class="txt"><b>Snake</b><span>The old one, plus ghosts, portals and rocks.</span><span class="st" data-k="snake.best" data-u="best"></span></span></a>
+<a class="g" href="tic-tac-toe/index.html" style="--c:#ff4f79;--t:#0a2733"><span class="art"><svg viewBox="0 0 300 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="236" fill="#1b4d60"/><g stroke="#0a2733" stroke-width="7"><path d="M112 14V222M188 14V222M46 80H254M46 156H254"/></g><g fill="none" stroke-width="11" stroke-linecap="round"><g stroke="#ffb81c"><path d="M132 100l36 36m0-36l-36 36M60 28l36 36m0-36L60 64M204 172l36 36m0-36l-36 36"/></g><g stroke="#ff4f79"><circle cx="150" cy="46" r="20"/><circle cx="222" cy="118" r="20"/></g></g></svg></span><span class="txt"><b>Tic tac toe</b><span>Classic, or the version where marks vanish.</span><span class="st" data-k="ttt.wins" data-u="win"></span></span></a>
+</div>
+</main>
+<script>
+/* your own scores, saved on this device by each game */
+document.querySelectorAll('.st').forEach(function(e){try{var n=JSON.parse(localStorage.getItem('tp.'+e.dataset.k));if(n)e.textContent=e.dataset.u==='best'?'Your best: '+n:n+(n===1?' win':' wins')+' so far';}catch(x){}});
+</script>
+</body>
+</html>

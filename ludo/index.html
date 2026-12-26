@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2733">
+<title>Ludo | Time Pass</title>
+<link rel="icon" href="../shared/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+#bd{width:min(100vw - 20px,100vh - 300px,760px);width:min(100vw - 20px,100dvh - 230px,760px);aspect-ratio:1;touch-action:manipulation}
+#bd svg{width:100%;height:100%;display:block;border-radius:12px;overflow:visible}
+.tk{cursor:default}.tk.can{cursor:pointer}.tk.can .halo{animation:h .7s ease-in-out infinite alternate}.halo{fill:none;stroke:#fff;stroke-width:.12;opacity:0}.tk.can .halo{opacity:1;stroke:#0a2733}
+@keyframes h{from{r:.38px}to{r:.52px}}
+#side{display:flex;flex-direction:column;gap:10px;align-items:center;width:300px}
+#msg{font-size:21px;font-weight:700;text-align:center;min-height:2.6em;display:grid;place-items:center;line-height:1.25}
+#dice{width:86px;height:86px;border-radius:18px;background:linear-gradient(145deg,#fff 30%,#d9dde2);display:grid;grid-template-columns:repeat(3,1fr);padding:13px;gap:3px;border:5px solid var(--pc,#fff);box-shadow:0 6px 0 #0005}
+#dice i{border-radius:50%;background:transparent}#dice i.on{background:radial-gradient(circle at 60% 65%,#3a5663,#0a1a22 60%)}
+#dice.roll{animation:r .5s linear}#dice.ask{animation:ask .8s ease-in-out infinite alternate}#dice[disabled]{cursor:default}
+@keyframes r{25%{transform:rotate(100deg) scale(.85)}50%{transform:rotate(200deg) scale(1.1)}100%{transform:rotate(360deg)}}@keyframes ask{to{transform:translateY(-6px)}}
+#pl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:15px}#pl span{background:var(--card);border-radius:8px;padding:4px 10px;border-left:8px solid var(--c)}#pl .on{background:var(--paper);color:var(--ink);font-weight:700}
+@media(orientation:portrait){.stage{flex-direction:column;gap:8px}#side{width:100%;max-width:560px;display:grid;grid-template-columns:1fr auto;align-items:center}#pl{grid-column:1/3}#msg{justify-content:start;text-align:left}}
+@media(orientation:landscape){#bd{width:min(100vh - 90px,100vw - 340px);width:min(100dvh - 78px,100vw - 340px)}#side{width:290px}}
+</style>
+</head>
+<body class="game">
+<header class="bar"><a href="../index.html">All games</a><h1>Ludo</h1><button id="snd">Sound</button><button id="menu">New game</button></header>
+<main class="stage"><div id="bd"></div><div id="side"><div id="pl"></div><div id="msg" aria-live="polite"></div><button id="dice" aria-label="Roll the dice"></button></div></main>
+<script src="../shared/ui.js"></script>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const COL=['#e0332c','#2e9e4f','#f2b01e','#2f74d0'],DARK=['#9c1c17','#1b6b33','#a87405','#1b4a8c'],NM=['Red','Green','Yellow','Blue'];
+/* 52 squares clockwise; each colour starts 13 squares after the last */
+const PATH=[];{const a=(x,y,dx,dy,n)=>{for(let i=0;i<n;i++)PATH.push([x+dx*i,y+dy*i]);};a(1,6,1,0,5);a(6,5,0,-1,6);a(7,0,1,0,1);a(8,0,0,1,6);a(9,6,1,0,6);a(14,7,0,1,1);a(14,8,-1,0,6);a(8,9,0,1,6);a(7,14,-1,0,1);a(6,14,0,-1,6);a(5,8,-1,0,6);a(0,7,0,-1,1);a(0,6,0,-1,1);}
+const LANE=[i=>[1+i,7],i=>[7,1+i],i=>[13-i,7],i=>[7,13-i]],BASE=[[0,0],[9,0],[9,9],[0,9]],SAFE=new Set([0,8,13,21,26,34,39,47]),HOME=56;
+const at=(c,p)=>p<=50?PATH[(p+c*13)%52]:LANE[c](p-51),ring=(c,p)=>p>=0&&p<=50?(p+c*13)%52:-1;
+const cfg=TP.load('ludo.cfg',{n:4,h:1,tok:4,sp:'normal'});let G=null,gen=0,fast=false;
+const wait=ms=>new Promise(r=>fast?r():setTimeout(r,ms*(cfg.sp==='quick'?.5:1)));
+/* ---- board ---- */
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e;};
+const svg=mk('svg',{viewBox:'0 0 15 15',role:'img','aria-label':'Ludo board'});$('bd').append(svg);
+{const D=mk('defs',{},svg);COL.forEach((c,i)=>{const a=mk('radialGradient',{id:'g'+i,cx:.35,cy:.28,r:.8},D);[[0,'#ffffff'],[.25,c],[1,DARK[i]]].forEach(([o,k])=>mk('stop',{offset:o,'stop-color':k},a));const b=mk('linearGradient',{id:'c'+i},D);[[0,DARK[i]],[.35,c],[.5,'#ffffff'],[.62,c],[1,DARK[i]]].forEach(([o,k])=>mk('stop',{offset:o,'stop-color':k},b));const q=mk('linearGradient',{id:'b'+i,x2:1,y2:1},D);[[0,c],[1,DARK[i]]].forEach(([o,k])=>mk('stop',{offset:o,'stop-color':k},q));});
+ mk('rect',{x:-.12,y:-.12,width:15.24,height:15.24,rx:.45,fill:'#7a4526'},svg);mk('rect',{width:15,height:15,rx:.35,fill:'#fff6e0'},svg);BASE.forEach(([x,y],c)=>{mk('rect',{x,y,width:6,height:6,rx:.35,fill:`url(#b${c})`},svg);mk('rect',{x:x+.9,y:y+.9,width:4.2,height:4.2,rx:.7,fill:'#fff6e0'},svg);for(const[a,b]of[[2,2],[4,2],[2,4],[4,4]])mk('circle',{cx:x+a,cy:y+b,r:.62,fill:COL[c],opacity:.28},svg);});
+ const cell=(x,y,f)=>mk('rect',{x:x+.03,y:y+.03,width:.94,height:.94,rx:.12,fill:f,stroke:'#c9b98f','stroke-width':.04},svg);
+ PATH.forEach(([x,y],i)=>{cell(x,y,i%13===0?COL[i/13]:'#fff');if(SAFE.has(i)){let d='';for(let k=0;k<10;k++){const r=k%2?.16:.36,a=Math.PI*k/5-Math.PI/2;d+=(k?'L':'M')+(x+.5+Math.cos(a)*r).toFixed(3)+' '+(y+.5+Math.sin(a)*r).toFixed(3);}mk('path',{d:d+'Z',fill:i%13===0?'#ffffffb0':'#c4b48a'},svg);}});
+ LANE.forEach((f,c)=>{for(let i=0;i<5;i++)cell(...f(i),COL[c]);});
+ [['6 6 6 9',0],['6 6 9 6',1],['9 6 9 9',2],['6 9 9 9',3]].forEach(([p,c])=>mk('polygon',{points:p+' 7.5 7.5',fill:COL[c],stroke:'#fff6e0','stroke-width':.06},svg));}
+const layer=mk('g',{},svg);
+function build(){layer.replaceChildren();G.p.forEach(p=>p.t.forEach((t,i)=>{const g=t.el=mk('g',{class:'tk'},layer);mk('circle',{class:'halo',r:.42},g);mk('ellipse',{cx:.04,cy:.1,rx:.36,ry:.33,fill:'#0004'},g);mk('ellipse',{rx:.35,ry:.3,cy:.06,fill:DARK[p.c]},g);mk('path',{d:'M-.27 .06Q-.1 -.1 -.11 -.3L.11 -.3Q.1 -.1 .27 .06Q0 .22 -.27 .06Z',fill:`url(#c${p.c})`},g);mk('circle',{r:.215,cy:-.4,fill:`url(#g${p.c})`,stroke:DARK[p.c],'stroke-width':.02},g);mk('ellipse',{rx:.07,ry:.045,cy:-.49,cx:-.07,fill:'#ffffffcc',transform:'rotate(-30 -.07 -.49)'},g);g.onclick=()=>{if(G.pickT)G.pickT(t);};g.setAttribute('aria-label',`${NM[p.c]} token ${i+1}`);}));}
+function spotOf(p,t,i){if(t.p<0){const[x,y]=BASE[p.c],o=[[2,2],[4,2],[2,4],[4,4]][i];return[x+o[0],y+o[1]];}if(t.p===HOME)return[[6.75,7.5],[7.5,6.75],[8.25,7.5],[7.5,8.25]][p.c];const[x,y]=at(p.c,t.p);return[x+.5,y+.5];}
+function draw(){const m={};G.p.forEach(p=>p.t.forEach((t,i)=>{const s=spotOf(p,t,i),k=s.join();(m[k]=m[k]||[]).push([t,s]);}));
+ for(const k in m){const l=m[k],n=l.length;l.forEach(([t,[x,y]],i)=>{const s=n>1?(n>4?.55:.68):1.0,q=n>4?3:2,ox=n>1?((i%q)-(q-1)/2)*.44*(n>4?.75:1):0,oy=n>1?((i/q|0)-(Math.ceil(n/q)-1)/2)*.42:0;t.el.setAttribute('transform',`translate(${x+ox} ${y+oy}) scale(${t.up?1.25:s})`);if(t.up)layer.append(t.el);});}
+ $('pl').innerHTML=G.p.map(p=>`<span style="--c:${COL[p.c]}" class="${p===G.cur?'on':''}">${p.name} ${p.rank?['','1st','2nd','3rd','4th'][p.rank]:p.t.filter(t=>t.p===HOME).length+'/'+p.t.length}</span>`).join('');$('dice').style.setProperty('--pc',COL[G.cur.c]);}
+const PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};for(let i=0;i<9;i++)$('dice').append(document.createElement('i'));
+const face=n=>[...$('dice').children].forEach((e,i)=>e.classList.toggle('on',PIP[n].includes(i)));face(6);
+/* ---- rules ---- */
+const canMove=(t,d)=>t.p<0?d===6:t.p+d<=HOME;
+const victims=(p,t,d)=>{const q=t.p<0?0:t.p+d,r=ring(p.c,q);if(r<0||SAFE.has(r))return[];return G.p.filter(o=>o!==p).flatMap(o=>o.t.filter(u=>ring(o.c,u.p)===r));};
+const risk=(p,pos)=>{const r=ring(p.c,pos);if(r<0||SAFE.has(r))return 0;let n=0;G.p.forEach(o=>{if(o!==p)o.t.forEach(u=>{if(u.p<0||u.p>50)return;const g=(r-ring(o.c,u.p)+52)%52;if(g>0&&g<=6&&u.p+g<=50)n++;});});return n;};
+function choose(p,list,d){let b=null,bs=-1e9;for(const t of list){const to=t.p<0?0:t.p+d;let s=to*.12+Math.random()*2;for(const v of victims(p,t,d))s+=45+v.p*.8;if(to===HOME)s+=38;if(t.p<0)s+=24;if(t.p<=50&&to>50&&to<HOME)s+=18;const r=ring(p.c,to);if(r>=0&&SAFE.has(r))s+=12;s+=risk(p,t.p)*(10+t.p*.35)-risk(p,to)*(10+to*.35);if(s>bs){bs=s;b=t;}}return b;}
+const msg=t=>$('msg').textContent=t;
+const askRoll=g=>new Promise(r=>{const b=$('dice');b.disabled=false;b.classList.add('ask');G.roll=()=>{if(g!==gen)return;G.roll=null;b.disabled=true;b.classList.remove('ask');r();};});
+const askTok=(g,l)=>new Promise(r=>{l.forEach(t=>t.el.classList.add('can'));G.pickT=t=>{if(g!==gen||!l.includes(t))return;G.pickT=null;l.forEach(q=>q.el.classList.remove('can'));r(t);};});
+async function hop(p,t,to,g){t.up=true;if(t.p<0){t.p=0;TP.tone(300,700,.16,.15,'triangle');draw();await wait(260);}else while(t.p<to&&g===gen){t.p++;TP.noise(900,2,.35,.04);TP.tone(420+t.p*6,430+t.p*6,.05,.07,'triangle');draw();await wait(125);}t.up=false;}
+async function game(g){for(let n=0;n<6000&&g===gen;n++){const p=G.cur;let again=false;draw();
+  if(p.human){msg(`${p.name}, tap the dice`);await askRoll(g);}else{msg(`${p.name} is rolling`);await wait(420);}if(g!==gen)return;
+  const d=G.d=G.next?G.next():1+Math.floor(Math.random()*6);$('dice').classList.add('roll');for(let i=0;i<4;i++)TP.noise(1500+i*300,2,.4,.04,i*.08);for(let i=0;i<5;i++){if(!fast)face(1+Math.floor(Math.random()*6));await wait(75);}$('dice').classList.remove('roll');face(d);if(g!==gen)return;
+  G.six=d===6?G.six+1:0;
+  if(G.six===3){msg(`Three sixes in a row. ${p.name} loses the turn`);TP.lose();await wait(1000);}
+  else{const l=p.t.filter(t=>canMove(t,d));
+   if(!l.length){msg(`${p.name} rolled ${d}. No move`);await wait(800);}
+   else{let t=l[0];if(p.human&&!l.every(q=>q.p===t.p)){msg(`You rolled ${d}. Pick a token`.replace('You',p.name));t=await askTok(g,l);}else if(!p.human){msg(`${p.name} rolled ${d}`);await wait(330);t=choose(p,l,d);}else{msg(`${p.name} rolled ${d}`);await wait(200);}
+    if(g!==gen)return;const v=victims(p,t,d);await hop(p,t,t.p<0?0:t.p+d,g);if(g!==gen)return;again=d===6;
+    if(v.length){again=true;v.forEach(u=>u.p=-1);TP.tone(700,120,.35,.2,'sawtooth');msg(`${p.name} sends a token home! Extra turn`);draw();await wait(750);}
+    if(t.p===HOME){again=true;TP.win();msg(`${p.name} gets a token home!`);draw();await wait(600);}
+    draw();
+    if(p.t.every(q=>q.p===HOME)){p.rank=++G.rank;again=false;const left=G.p.filter(q=>!q.rank);if(left.length===1||!left.some(q=>q.human)&&G.p.some(q=>q.human)){left.sort((a,b)=>b.t.reduce((s,q)=>s+q.p,0)-a.t.reduce((s,q)=>s+q.p,0)).forEach(q=>q.rank=++G.rank);draw();return end();}msg(`${p.name} finishes ${['','first','second','third'][p.rank]}!`);await wait(1200);}}}
+  if(g!==gen)return;if(!again){G.six=0;let i=G.p.indexOf(p);for(let k=0;k<4;k++){i=(i+1)%G.p.length;if(!G.p[i].rank)break;}G.cur=G.p[i];}await wait(180);}}
+function end(){G.done=true;const o=[...G.p].sort((a,b)=>a.rank-b.rank),w=o[0];if(w.human){TP.win();if(cfg.h===1)TP.save('ludo.wins',TP.load('ludo.wins',0)+1);}else TP.lose();TP.sheet({title:`${w.name} wins!`,text:o.map((p,i)=>`${i+1}. ${p.name}`).join('   '),actions:[['Play again',start],['Change game',menu]]});}
+function start(){TP.save('ludo.cfg',cfg);gen++;const seats=cfg.n===2?[0,2]:cfg.n===3?[0,1,2]:[0,1,2,3];G={p:seats.map((c,i)=>({c,human:i<cfg.h,name:i<cfg.h?(cfg.h===1?'You':NM[c]):NM[c]+(cfg.h>0?' (CPU)':''),t:Array.from({length:cfg.tok},()=>({p:-1})),rank:0})),six:0,rank:0,d:0};G.cur=G.p[0];if(cfg.tok===2)G.p.forEach(p=>p.t[0].p=0);$('dice').disabled=true;$('dice').classList.remove('ask');build();draw();return game(gen);}
+function menu(){gen++;TP.sheet({title:'Ludo',text:'Roll a six to bring a token out. Land on a rival to send them home. Stars are safe.',cfg,groups:c=>{if(c.h>c.n)c.h=c.n;return[['n','Players',[[2,'2'],[3,'3'],[4,'4']]],['h','People on this screen',Array.from({length:c.n},(_,i)=>[i+1,i?`${i+1} people`:'Just me'])],['tok','Length',[[4,'Full, 4 tokens'],[2,'Short, 2 tokens']]],['sp','Pace',[['normal','Normal'],['quick','Quick']]]];},actions:[['Play',start]],note:'The computer plays any empty seats.'});}
+$('dice').onclick=()=>{if(G&&G.roll)G.roll();};addEventListener('keydown',e=>{if(e.code==='Space'&&!TP.open()&&document.activeElement!==$('dice')){e.preventDefault();$('dice').click();}});
+TP.soundButton($('snd'));$('menu').onclick=menu;
+{const s=[0,1,2,3];G={p:s.map(c=>({c,name:NM[c],t:[0,1,2,3].map(()=>({p:-1})),rank:0})),rank:0};G.cur=G.p[0];build();draw();}$('dice').disabled=true;menu();
+window.__t={cfg,start,PATH,LANE,SAFE,at,ring,victims,canMove,get G(){return G;},set fast(v){fast=v;}};
+})();
+</script>
+</body>
+</html>
