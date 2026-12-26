@@ -15,8 +15,13 @@ function noise(f,q,v,d,at=0){if(!on)return;try{wake();const t=ctx.currentTime+at
 /* tone(from Hz, to Hz, seconds, volume, wave) */
 function tone(a,b,d=.12,v=.15,type='sine',at=0){if(!on)return;try{wake();
  const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(outp);o.start(t);o.stop(t+d);}catch(e){}}
+/* recorded sounds. clip(url, volume) plays once; loop(url, volume) keeps playing until the sound is turned off or the page is left */
+const clips={};function fetchClip(u){return clips[u]=clips[u]||fetch(u).then(r=>r.arrayBuffer()).then(b=>{make();return new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no));}).catch(()=>null);}
+async function clip(u,v=.5,rep=false){const b=await fetchClip(u);if(!b||!on&&!rep)return;try{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=rep;g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(v,ctx.currentTime+(rep?1.5:.03));s.connect(g).connect(outp);s.start();}catch(e){}}
+const loops={};const loop=(u,v)=>{if(!loops[u]){loops[u]=1;clip(u,v,true);}};
+const rest=()=>{if(ctx)on&&!document.hidden?ctx.resume():ctx.suspend();};document.addEventListener('visibilitychange',rest);
 const win=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,.14,'triangle',i*.11)),lose=()=>[392,330,262].forEach((f,i)=>tone(f,f*.97,.25,.12,'triangle',i*.15));
-function soundButton(b){const s=()=>b.textContent=on?'Sound on':'Sound off';s();b.onclick=()=>{on=!on;save('sound',on);s();tone(600,800,.08);b.blur();};}
+function soundButton(b){const s=()=>b.textContent=on?'Sound on':'Sound off';s();b.onclick=()=>{on=!on;save('sound',on);s();rest();tone(600,800,.08);b.blur();};}
 let el=null;const hide=()=>{if(el){el.remove();el=null;}};
 /* sheet({title,text,groups:cfg=>[[key,label,[[value,label]],many?]],cfg,actions:[[label,fn]],note}) */
 function sheet(o){hide();el=document.createElement('div');el.className='sheet';el.setAttribute('role','dialog');const box=document.createElement('div');el.append(box);
@@ -28,4 +33,4 @@ function sheet(o){hide();el=document.createElement('div');el.className='sheet';e
   if(o.note){const n=mk('div','','note');n.innerHTML=o.note;box.append(n);}};
  draw();document.body.append(el);const f=box.querySelector('.go');if(f)f.focus({preventScroll:true});}
 const open=()=>!!el;
-return{load,save,tone,noise,win,lose,soundButton,sheet,hide,open};})();
+return{clip,loop,preload:fetchClip,load,save,tone,noise,win,lose,soundButton,sheet,hide,open};})();
