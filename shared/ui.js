@@ -18,11 +18,11 @@ function tone(a,b,d=.12,v=.15,type='sine',at=0){if(!on)return;try{wake();
 const win=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,.14,'triangle',i*.11)),lose=()=>[392,330,262].forEach((f,i)=>tone(f,f*.97,.25,.12,'triangle',i*.15));
 function soundButton(b){const s=()=>b.textContent=on?'Sound on':'Sound off';s();b.onclick=()=>{on=!on;save('sound',on);s();tone(600,800,.08);b.blur();};}
 let el=null;const hide=()=>{if(el){el.remove();el=null;}};
-/* sheet({title,text,groups:cfg=>[[key,label,[[value,label]]]],cfg,actions:[[label,fn]],note}) */
+/* sheet({title,text,groups:cfg=>[[key,label,[[value,label]],many?]],cfg,actions:[[label,fn]],note}) */
 function sheet(o){hide();el=document.createElement('div');el.className='sheet';el.setAttribute('role','dialog');const box=document.createElement('div');el.append(box);
  const mk=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;};
  const draw=()=>{box.replaceChildren(mk('h2',o.title));if(o.text)box.append(mk('p',o.text));
-  for(const[k,l,opts]of o.groups?o.groups(o.cfg):[]){const g=mk('div','','grp'),r=mk('div','','opts');g.append(mk('b',l),r);for(const[v,t]of opts){const b=mk('button',t);b.dataset.k=k;b.dataset.v=v;b.setAttribute('aria-pressed',String(o.cfg[k]===v));b.onclick=()=>{o.cfg[k]=v;tone(500,650,.05,.08);draw();const n=box.querySelector(`[data-k="${k}"][data-v="${v}"]`);if(n)n.focus({preventScroll:true});};r.append(b);}box.append(g);}
+  for(const[k,l,opts,many]of o.groups?o.groups(o.cfg):[]){const g=mk('div','','grp'),r=mk('div','','opts');g.append(mk('b',l),r);for(const[v,t]of opts){const b=mk('button',t);b.dataset.k=k;b.dataset.v=v;b.setAttribute('aria-pressed',String(many?(v===''?!o.cfg[k].length:o.cfg[k].includes(v)):o.cfg[k]===v));b.onclick=()=>{o.cfg[k]=!many?v:v===''?[]:o.cfg[k].includes(v)?o.cfg[k].filter(x=>x!==v):[...o.cfg[k],v];tone(500,650,.05,.08);draw();const n=box.querySelector(`[data-k="${k}"][data-v="${v}"]`);if(n)n.focus({preventScroll:true});};r.append(b);}box.append(g);}
   o.actions.forEach(([l,f],i)=>{const b=mk('button',l,i?'go alt':'go');b.onclick=()=>{hide();f();};box.append(b);});
   if(o.home!==false){const a=mk('a','All games','go alt');a.href='../index.html';box.append(a);}
   if(o.note){const n=mk('div','','note');n.innerHTML=o.note;box.append(n);}};
