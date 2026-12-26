@@ -68,7 +68,7 @@ function spotOf(p,t,i){if(t.p<0){const[x,y]=BASE[p.c],o=[[2,2],[4,2],[2,4],[4,4]
 /* tokens glide: v is where one is drawn now, glide() eases it to its next spot, with a little lift for a hop */
 const put=t=>t.el.setAttribute('transform',`translate(${t.v.x.toFixed(3)} ${t.v.y.toFixed(3)}) scale(${t.v.s.toFixed(3)})`);
 function glide(t,to,ms,lift=0,ease=true){const id=t.k=(t.k||0)+1,a=t.v||to;if(fast||!ms||!t.v){t.v={...to};put(t);return Promise.resolve();}ms*=cfg.sp==='quick'?.5:1;
- return new Promise(done=>{const t0=performance.now();const f=()=>{if(t.k!==id)return done();const k=Math.min(1,(performance.now()-t0)/ms),e=ease?(1-Math.cos(Math.PI*k))/2:k,h=Math.sin(Math.PI*k);t.v={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e-lift*h,s:a.s+(to.s-a.s)*e+lift*.35*h};put(t);k<1?requestAnimationFrame(f):done();};requestAnimationFrame(f);});}
+ return new Promise(done=>{const t0=performance.now();const f=()=>{if(t.k!==id)return done();const k=Math.min(1,(performance.now()-t0)/ms),e=ease?(1-Math.cos(Math.PI*k))/2:k,h=Math.sin(Math.PI*k);t.v={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e-lift*h,s:a.s+(to.s-a.s)*e+lift*.35*h};put(t);k<1?requestAnimationFrame(f):done();};requestAnimationFrame(f);setTimeout(f,ms+400);});}
 const SIZE=1.12;
 /* settle every token (sharing squares neatly) and refresh the names, cards and turn glow */
 function draw(ms=320){const m={},all=[];G.p.forEach(p=>p.t.forEach((t,i)=>{const s=spotOf(p,t,i),k=s.join();(m[k]=m[k]||[]).push([t,s]);}));
@@ -87,7 +87,7 @@ let turn=[0,0];function pose(x,y,up=0){turn=[x,y];const h=cube.clientWidth/2||32
  for(const[f,q]of sides){const m=new DOMMatrix(`${R} ${q}`),see=m.m33>h/420;f.style.visibility=see?'visible':'hidden';if(see){f.style.transform=`perspective(420px) ${R} ${q} translateZ(${h}px)`;f.style.setProperty('--dark',Math.max(0,Math.min(.42,.3-m.m33*.32-m.m32*-.18)).toFixed(2));}}}
 const label=n=>$('dice').setAttribute('aria-label',`Roll the dice, showing ${n}`);pose(...SHOW[6]);label(6);addEventListener('resize',()=>pose(...turn));
 async function toss(d){const ms=1050*(cfg.sp==='quick'?.5:1),[x1,y1]=SHOW[d];if(fast)return;const[x0,y0]=turn.map(v=>((v%360)+360)%360-360),X=x1+720-x0,Y=y1+360-y0,t0=performance.now();for(let i=0;i<5;i++)TP.noise(1300+i*260,2,.4,.05,i*.13*ms/1050);
- await new Promise(done=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=1-Math.pow(1-k,2.6),up=k<.65?Math.sin(Math.PI*k/.65)*22:k<.85?Math.sin(Math.PI*(k-.65)/.2)*5:0;pose(x0+X*e,y0+Y*e,up);k<1?requestAnimationFrame(f):done();};requestAnimationFrame(f);});pose(x1,y1);label(d);}
+ await new Promise(done=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=1-Math.pow(1-k,2.6),up=k<.65?Math.sin(Math.PI*k/.65)*22:k<.85?Math.sin(Math.PI*(k-.65)/.2)*5:0;pose(x0+X*e,y0+Y*e,up);k<1?requestAnimationFrame(f):done();};requestAnimationFrame(f);setTimeout(f,ms+400);});pose(x1,y1);label(d);}
 /* ---- rules ---- */
 const canMove=(t,d)=>t.p<0?d===6:t.p+d<=HOME;
 const victims=(p,t,d)=>{const q=t.p<0?0:t.p+d,r=ring(p.c,q);if(r<0||SAFE.has(r))return[];return G.p.filter(o=>o!==p).flatMap(o=>o.t.filter(u=>ring(o.c,u.p)===r));};
