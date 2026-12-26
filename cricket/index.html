@@ -350,51 +350,53 @@ const side=new T.OrthographicCamera(-10.9,10.9,3.3,-3.3,.1,60);side.position.set
 const AR=22050;
 function* voices(sec,n,o){const out=new Float32Array(sec*AR|0);for(let v=0;v<n;v++){let ph=Math.random(),t=o.start?rnd(o.start):rnd(-.3,.1),y1=0,y2=0,z1=0,z2=0,lp=0;const base=rnd(o.f0[0],o.f0[1]),amp=rnd(.4,1);
   while(t<sec){const len=o.hold?rnd(o.hold[0],o.hold[1]):rnd(.28,.75),f1=rnd(o.F1[0],o.F1[1]),f2=rnd(o.F2[0],o.F2[1]),r1=.972,r2=.965,a1=2*r1*Math.cos(6.283*f1/AR),a2=2*r2*Math.cos(6.283*f2/AR),i0=t*AR|0,N=len*AR|0,f=base*rnd(.9,1.15);
-   for(let i=0;i<N;i++){const u=i/N,q=i0+i,env=o.hold?Math.min(1,u*7)*Math.pow(1-u,.8):Math.sin(Math.PI*u);ph+=f*(1+(o.bend||0)*u+.012*Math.sin(i*.0016*6))/AR;if(ph>1)ph-=1;lp+=((ph*2-1)*.5+(Math.random()-.5)*(o.air||.3)-lp)*.35;const s=lp;
+   for(let i=0;i<N;i++){const u=i/N,q=i0+i,env=o.hold?Math.min(1,u*7)*Math.pow(1-u,.8):Math.sin(Math.PI*u);ph+=f*(1+(o.bend||0)*u+.012*Math.sin(i*.0016*6))/AR;if(ph>1)ph-=1;let saw=ph*2-1;const dp=f/AR;if(ph<dp){const z=ph/dp;saw-=z+z-z*z-1;}else if(ph>1-dp){const z=(ph-1)/dp;saw-=z*z+z+z+1;}lp+=(saw*.5+(Math.random()-.5)*(o.air||.3)-lp)*.35;const s=lp;
     const p=s+a1*y1-r1*r1*y2;y2=y1;y1=p;const w=s+a2*z1-r2*r2*z2;z2=z1;z1=w;if(q>=0&&q<out.length)out[q]+=(p+w*.8)*env*amp;}
    t+=len+(o.hold?99:rnd(.02,.3));if(t%1<.3)yield;}yield;}
  return level(out,o.rms||.16);}
 function level(a,rms){let s=0;for(const v of a)s+=v*v;const k=rms/Math.sqrt(s/a.length||1);for(let i=0;i<a.length;i++){const v=a[i]*k,m=Math.abs(v);a[i]=m<.5?v:Math.sign(v)*(.5+.4*Math.tanh((m-.5)/.4));}return a;}
-/* applause: hundreds of soft, rounded hand claps, each a short ringing pop and not a burst of hiss */
-function claps(sec){const a=new Float32Array(sec*AR|0);for(let c=0;c<sec*150;c++){const i0=Math.random()*a.length*.95|0,u=i0/a.length,amp=rnd(.3,1)*Math.min(1,u*6)*Math.pow(1-u,1.1),w=6.283*rnd(650,1350)/AR,dec=rnd(90,190),r=.9,c1=2*r*Math.cos(w);let y1=0,y2=0;
-  for(let i=0;i<dec*5&&i0+i<a.length;i++){const y=(Math.random()-.5)*Math.min(1,i/14)*Math.exp(-i/dec)+c1*y1-r*r*y2;y2=y1;y1=y;a[i0+i]+=y*amp;}}return level(a,.1);}
+/* a recording must start and end in silence, or it clicks */
+const eased=a=>{const n=AR*.25|0;for(let i=0;i<n;i++){a[i]*=Math.min(1,i/(AR*.03));a[a.length-1-i]*=i/n;}return a;};
 const seamless=a=>{const n=AR*.5|0,o=a.slice(0,a.length-n);for(let i=0;i<n;i++)o[i]=a[i]*i/n+a[a.length-n+i]*(1-i/n);return o;};
 /* built in short slices so a slow phone never freezes while the menu is open */
 const raw={};let crowdReady=false;
 function* crowdParts(){raw.hum=seamless(yield*voices(6.5,46,{f0:[95,260],F1:[320,760],F2:[900,2100],rms:.15}));snd.attach();
- raw.roar=yield*voices(3.6,60,{f0:[170,420],F1:[620,920],F2:[1150,2300],hold:[1.6,3.4],start:.35,bend:.12,air:.8,rms:.2});snd.attach();
- raw.ooh=yield*voices(1.7,40,{f0:[130,300],F1:[330,470],F2:[720,1000],hold:[.9,1.5],start:.12,bend:-.22,air:.4,rms:.2});yield;raw.clap=claps(3);snd.attach();crowdReady=true;}
+ raw.roar=eased(yield*voices(3.6,60,{f0:[170,420],F1:[620,920],F2:[1150,2300],hold:[1.6,3.4],start:.35,bend:.12,air:.45,rms:.13}));snd.attach();
+ raw.ooh=eased(yield*voices(1.7,40,{f0:[130,300],F1:[330,470],F2:[720,1000],hold:[.9,1.5],start:.12,bend:-.22,air:.3,rms:.13}));snd.attach();crowdReady=true;}
 function buildSliced(){const it=crowdParts();const go_=()=>{const t=performance.now();let d_=false;while(performance.now()-t<5&&!d_)d_=it.next().done;if(!d_)setTimeout(go_,12);};go_();}
 /* the crowd takes real work to synthesise, so a background worker does it; without workers it is built in slices here */
 function buildCrowd(){let started=false;const fallback=()=>{if(!started&&!crowdReady){started=true;buildSliced();}};try{
-  const src=`const AR=${AR},rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),raw={},snd={attach(){for(const k in raw)if(!raw[k].sent){const a=raw[k];raw[k]={sent:1};postMessage([k,a],[a.buffer]);}}};let crowdReady;${level};${claps};const seamless=${seamless};${voices};${crowdParts};for(const _ of crowdParts());postMessage(0);`;
+  const src=`const AR=${AR},rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),raw={},snd={attach(){for(const k in raw)if(!raw[k].sent){const a=raw[k];raw[k]={sent:1};postMessage([k,a],[a.buffer]);}}};let crowdReady;${level};const eased=${eased},seamless=${seamless};${voices};${crowdParts};for(const _ of crowdParts());postMessage(0);`;
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(url);w.onerror=()=>{w.terminate();fallback();};
   w.onmessage=e=>{if(e.data){raw[e.data[0]]=e.data[1];snd.attach();}else{crowdReady=true;w.terminate();URL.revokeObjectURL(url);}};}catch(e){fallback();}}
 const snd={ctx:null,on:true,voice:true,buf:{},init(){this.make();if(this.ctx&&this.ctx.state!=='running')this.ctx.resume();},
+ /* a slightly longer sound buffer (60 ms): the smallest one runs dry when the 3D picture keeps a phone busy, and that crackles */
  /* opening the audio system can block for a moment, so it is done while the menu loads and only resumed on a tap */
  make(){if(this.ctx)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} /* lets iPhones play with the silent switch on */
-  const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)(),lim=c.createDynamicsCompressor(),trim=c.createGain();lim.threshold.value=-16;lim.knee.value=16;lim.ratio.value=5;lim.attack.value=.004;lim.release.value=.3;trim.gain.value=.8; /* the compressor adds its own boost, trim takes it back so nothing distorts */
+  const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:.06}),lim=c.createDynamicsCompressor(),trim=c.createGain();lim.threshold.value=-16;lim.knee.value=16;lim.ratio.value=5;lim.attack.value=.004;lim.release.value=.3;trim.gain.value=.8; /* the compressor adds its own boost, trim takes it back so nothing distorts */
   this.out=c.createGain();this.out.connect(lim).connect(trim).connect(c.destination);this.out.gain.value=this.on?1:0;
-  const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=3200;soft.Q.value=.5;this.bus=c.createGain();this.bus.connect(soft).connect(this.out);
+  const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=3200;soft.Q.value=.5;this.bus=c.createGain();this.bus.connect(soft).connect(this.out);const wood=c.createBiquadFilter();wood.type='lowpass';wood.frequency.value=2200;wood.Q.value=.4;this.fx=c.createGain();this.fx.connect(wood).connect(this.out);
   const b=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   this.cg=c.createGain();this.cg.gain.value=.7;this.cg.connect(this.bus);this.attach();},
  attach(){const c=this.ctx;if(!c)return;for(const k in raw)if(!this.buf[k]){const q=c.createBuffer(1,raw[k].length,AR);q.getChannelData(0).set(raw[k]);this.buf[k]=q;if(k==='hum')for(const rate of[1,.83]){const s=c.createBufferSource();s.buffer=q;s.loop=true;s.playbackRate.value=rate;s.connect(this.cg);s.start(0,rnd(5));}}},
  play(k,vol,rate=1,at=0){if(!this.ctx||!this.buf[k])return;const c=this.ctx,s=c.createBufferSource(),v=c.createGain();s.buffer=this.buf[k];s.playbackRate.value=rate;v.gain.value=vol;s.connect(v).connect(this.bus);s.start(c.currentTime+at);},
- noise(fr,q,vol,dur,at=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+at,s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.nb;f.type='bandpass';f.frequency.value=fr;f.Q.value=q;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(v).connect(this.out);s.start(t,Math.random());s.stop(t+dur);},
- tone(a,b,vol,dur,type='sine',at=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+at,o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(this.out);o.start(t);o.stop(t+dur);},
- bat(q){this.tone(420+q*300,150,.8*(.4+q),.09,'triangle');this.noise(1900,1.2,.9*(.4+q),.07);},
- edge(){this.noise(3600,3,.8,.04);},bounce(){this.noise(260,1,.6,.07);},catchIt(){this.noise(700,1,.8,.08);},
- stump(){for(const f of[900,1250,1600])this.tone(f,f*.7,.3,.16,'square');this.noise(2500,1,.9,.12);},
+ noise(fr,q,vol,dur,at=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+at,s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.nb;f.type='bandpass';f.frequency.value=fr;f.Q.value=q;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.004);v.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(v).connect(this.fx);s.start(t,Math.random());s.stop(t+dur);},
+ tone(a,b,vol,dur,type='sine',at=0){if(!this.ctx)return;const c=this.ctx,t=c.currentTime+at,o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.003);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(this.fx);o.start(t);o.stop(t+dur);},
+ /* wood on leather: short ringing knocks, with no bursts of static */
+ knock(f,vol,dur,at=0){this.tone(f,f*.82,vol,dur,'sine',at);},
+ bat(q){this.knock(300+q*130,.5+.35*q,.08);this.knock(760+q*220,.22+.1*q,.04);this.noise(850,.8,.12,.03);},
+ edge(){this.knock(1150,.22,.035);},bounce(){this.knock(110,.4,.09);},catchIt(){this.knock(165,.45,.08);this.noise(420,.7,.12,.05);},
+ stump(){[[0,620,.5],[.03,860,.36],[.075,540,.34],[.12,950,.2],[.2,690,.14]].forEach(([t,f,v])=>this.knock(f,v,.1,t));},
  dhol(){for(const[t,lo]of[[0,1],[.18,0],[.27,0],[.36,1],[.54,0],[.72,1],[.9,0],[.99,0],[1.08,1],[1.26,1]])lo?this.tone(150,62,.5,.2,'sine',t+.3):this.tone(330,250,.35,.09,'triangle',t+.3);},
  whistle(){for(let i=0;i<2;i++){const f=rnd(2100,2900),t=rnd(.2,1.4);this.tone(f,f*1.25,.035,.28,'sine',t);this.tone(f*1.25,f*.95,.03,.3,'sine',t+.28);}},
  swell(v){if(!this.ctx)return;const p=this.cg.gain,t=this.ctx.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(.7+v*.6,t+.35);p.setTargetAtTime(.7,t+1+v,.9);},
- cheer(v){if(demo)return;this.swell(v);this.play('roar',v*1.7,rnd(.93,1.08));if(v>.4)this.play('clap',v*.6,1,.4);if(v>.8){this.whistle();this.dhol();}},
- duck(on){if(!this.ctx)return;this.bus.gain.setTargetAtTime(on?.5:1,this.ctx.currentTime,on?.08:.35);},
- ooh(){if(demo)return;this.play('ooh',1.5,rnd(.94,1.06));this.swell(.25);},
- quiet(q){if(!this.ctx)return;this.out.gain.value=this.on&&!q?1:0;if(q)mic.stop();}};
+ cheer(v){if(demo)return;this.swell(v);this.play('roar',v*2,rnd(.93,1.08));if(v>.8){this.whistle();this.dhol();}},
+ duck(on){if(!this.ctx)return;this.bus.gain.setTargetAtTime(on?.55:1,this.ctx.currentTime,on?.15:.5);},
+ ooh(){if(demo)return;this.play('ooh',1.9,rnd(.94,1.06));this.swell(.25);},
+ quiet(q){if(q)mic.stop();if(this.ctx)this.out.gain.setTargetAtTime(this.on&&!q?1:0,this.ctx.currentTime,.03);}};
 for(const k of['make','init','attach','play','noise','tone','cheer','ooh','whistle','dhol','swell','duck','quiet']){const f=snd[k];snd[k]=function(...a){try{return f.apply(this,a);}catch(e){}};}
-setTimeout(()=>{snd.make();buildCrowd();},300);try{speechSynthesis.getVoices();}catch(e){}
+setTimeout(()=>{snd.make();buildCrowd();},300);try{speechSynthesis.cancel();speechSynthesis.getVoices();}catch(e){}
 /* phones only allow sound after a finished tap, and may suspend it later */
 for(const ev of['click','touchend','keydown'])addEventListener(ev,()=>snd.init(),true);
 
@@ -404,10 +406,12 @@ const mic={cur:null,next:null,u:null,v:null,t:0,
  pickVoice(){const score=v=>{const n=v.name,l=v.lang.replace('_','-');let s=/^en-IN/i.test(l)?60:/^en-GB/i.test(l)?40:/^en-AU/i.test(l)?35:/^en/i.test(l)?15:-99;if(/natural|enhanced|premium|neural|siri/i.test(n))s+=12;if(/rishi|prabhat|daniel|male/i.test(n)&&!/female/i.test(n))s+=6;if(/google/i.test(n))s+=4;if(/compact|espeak|eloquence|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|sandy|flo|eddy|reed/i.test(n))s-=30;return s;};
   let b=null,bs=0;for(const v of speechSynthesis.getVoices()){const s=score(v);if(s>bs){bs=s;b=v;}}this.v=b;},
  length:t=>500+t.length*62,
- say(t,pri=1,hot=0){if(demo||!snd.on||!snd.voice||!('speechSynthesis'in window))return;const now=performance.now(),line={t,pri,hot,at:now};
+ say(t,pri=1,hot=0){if(demo||!snd.on||!snd.voice||!('speechSynthesis'in window))return;const now=performance.now(),line={t,pri,hot,at:now};if(t===this.last&&now-this.lastAt<4000)return;this.last=t;this.lastAt=now;
   if(this.cur){const left=this.cur.ends-now;if(left<-4000)this.stop();else{if(!this.next||pri>=this.next.pri)this.next=line;if(pri===3&&this.cur.pri<3&&left>1300){try{speechSynthesis.cancel();}catch(e){}this.done(this.u);}return;}}
   this.speak(line);},
- speak(l){try{if(!this.v)this.pickVoice();const u=new SpeechSynthesisUtterance(l.t);if(this.v){u.voice=this.v;u.lang=this.v.lang;}else u.lang='en-IN';u.rate=1+l.hot*.12;u.pitch=1+l.hot*.08;u.volume=1;
+ /* never start over a voice that is still talking: some phones take a moment to go quiet */
+ speak(l,tries=0){try{const S=speechSynthesis;if(S.speaking||S.pending){S.cancel();this.cur={pri:l.pri,ends:performance.now()+this.length(l.t)};clearTimeout(this.t);this.t=setTimeout(()=>{this.cur=null;if(tries<8&&!paused)this.speak(l,tries+1);else snd.duck(false);},130);return;}
+   if(!this.v)this.pickVoice();const u=new SpeechSynthesisUtterance(l.t);if(this.v){u.voice=this.v;u.lang=this.v.lang;}else u.lang='en-IN';u.rate=1+l.hot*.12;u.pitch=1+l.hot*.08;u.volume=1;
    this.cur={pri:l.pri,ends:performance.now()+this.length(l.t)};this.u=u;u.onend=u.onerror=()=>this.done(u);snd.duck(true);speechSynthesis.speak(u);}catch(e){this.cur=null;snd.duck(false);}},
  /* a short breath between lines; phones also drop a line spoken in the same instant as the last one ended */
  done(u){if(this.u!==u)return;this.u=null;clearTimeout(this.t);this.t=setTimeout(()=>{this.cur=null;const n=this.next;this.next=null;if(n&&!paused&&performance.now()-n.at<(n.pri>1?5000:2200))this.speak(n);else snd.duck(false);},140);},
@@ -506,7 +510,8 @@ function plan(path,extra=0,skip){let best=null;for(const f of F){if(f===skip)con
 function launch(pos,r){const th=r.th*D2R,el=r.el*D2R,v=V(Math.sin(th)*Math.cos(el),Math.sin(el),-Math.cos(th)*Math.cos(el)).multiplyScalar(r.v),path=simPath(pos,v);
  play={t:0,path,plan:plan(path),r,held:null,th:null,relay:0};assign();
  if(r.el>25){const i=path.a.findIndex(o=>o.b);const o=path.a[i<0?path.a.length-1:i];land.position.set(o.x,.04,o.z);land.visible=Math.hypot(o.x,o.z)<R+8;}
- if(r.edge)call(fresh(['Edged!','Off the edge!','Thick edge, and it flies!']),1,.7);else if(r.v>9)call(fresh(r.el>25?[`In the air, ${region(r.th)}!`,`Up it goes, ${region(r.th)}!`,'Going big! Will it carry?',`${last2(striker().n)} takes it on!`,'High in the air!']:[`Played ${region(r.th)}.`,`Struck well, ${region(r.th)}.`,`${last2(striker().n)} goes ${region(r.th)}.`,`Nicely timed, ${region(r.th)}.`,`Pushed ${region(r.th)}.`]),1,r.el>25?.6:.2);
+ /* shown, not spoken: the result is spoken a moment later, and two lines a ball sound like an echo */
+ if(r.edge)say(fresh(['Edged!','Off the edge!','Thick edge, and it flies!']),1,.7);else if(r.v>9)say(fresh(r.el>25?[`In the air, ${region(r.th)}!`,`Up it goes, ${region(r.th)}!`,'Going big! Will it carry?',`${last2(striker().n)} takes it on!`,'High in the air!']:[`Played ${region(r.th)}.`,`Struck well, ${region(r.th)}.`,`${last2(striker().n)} goes ${region(r.th)}.`,`Nicely timed, ${region(r.th)}.`,`Pushed ${region(r.th)}.`]),1,r.el>25?.6:.2);
  go('play');}
 function assign(){const p=play.plan;for(const f of F){f.from=f.g.position.clone();f.to=null;}
  if(p){p.f.to=V(p.o.x,0,p.o.z);p.f.tt=[play.t+Math.max(0,.25),p.t];}
@@ -770,7 +775,8 @@ tap('bHit',()=>press('ground'));tap('bLoft',()=>press('loft'));tap('bDef',()=>pr
 $('bAuto').onclick=e=>{autoRun=!autoRun;e.target.textContent='Auto-run: '+(autoRun?'on':'off');e.target.blur();};
 $('bMute').onclick=()=>{if(snd.on&&snd.voice)snd.voice=false;else if(snd.on)snd.on=false;else snd.on=snd.voice=true;snd.quiet(false);if(!snd.on||!snd.voice)mic.stop();$('bMute').textContent='Sound: '+(!snd.on?'off':snd.voice?'on':'no voice');$('bMute').blur();};
 $('bPause').onclick=pause;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())pause();});
+/* leaving the page silences everything, even with a menu open; the voice would otherwise carry on over the next page */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing())pause();mic.stop();if(snd.ctx)snd.ctx.suspend();}else if(snd.ctx&&!paused)snd.ctx.resume();});addEventListener('pagehide',()=>mic.stop());
 
 /* ---------- screens ---------- */
 const show=h=>{const o=$('ov');o.innerHTML=`<div class="card">${h}</div>`;o.classList.remove('hide');$('hud').classList.add('hide');const g=o.querySelector('.go');if(g)g.focus({preventScroll:true});};
